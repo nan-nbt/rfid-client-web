@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f5f6f8" />
+    <title>Client Demo</title>
+    <link rel="icon" href="favicon.ico" />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div class="app-layout">
+      <aside class="sidebar" id="appSidebar" aria-label="Application navigation">
+        <a class="sidebar-brand" href="#mainContent" aria-label="Mass Batch Initialize Tag home">
+          <img class="sidebar-logo" src="favicon.ico" alt="" />
+          <span><small>RFID PLATFORM</small><strong>Client Demo</strong></span>
+        </a>
+        <nav class="sidebar-nav" aria-label="Main menu">
+          <div class="sidebar-group sidebar-group-configuration">
+            <p class="sidebar-section-title">Configuration</p>
+            <a class="sidebar-link" href="#menuPage-example-1" data-menu-id="example-1" data-menu-title="Example Menu #1"><span class="menu-placeholder-icon" aria-hidden="true">1</span><span>Example Menu #1</span></a>
+            <a class="sidebar-link" href="#menuPage-example-2" data-menu-id="example-2" data-menu-title="Example Menu #2"><span class="menu-placeholder-icon" aria-hidden="true">2</span><span>Example Menu #2</span></a>
+            <a class="sidebar-link" href="#menuPage-example-3" data-menu-id="example-3" data-menu-title="Example Menu #3"><span class="menu-placeholder-icon" aria-hidden="true">3</span><span>Example Menu #3</span></a>
+          </div>
+          <div class="sidebar-group sidebar-group-main">
+            <p class="sidebar-section-title">Main Menu</p>
+            <a class="sidebar-link" href="#menuPage-mass-batch" data-menu-id="mass-batch" data-menu-title="Mass Batch Initialize Tag">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.6 13.1 11 3.5H4v7l9.6 9.6a2.1 2.1 0 0 0 3 0l4-4a2.1 2.1 0 0 0 0-3Z"/><circle cx="7.5" cy="7.5" r="1.1"/></svg>
+              <span>Mass Batch Initialize Tag</span>
+            </a>
+          </div>
+        </nav>
+        <div class="sidebar-footer"><span class="sidebar-status-dot"></span><span>RFID API client</span></div>
+      </aside>
+
+      <main class="shell" id="mainContent">
+      <div class="main-content-card card">
+      <div class="main-card-header">
+      <button class="sidebar-toggle" id="sidebarToggle" type="button" aria-label="Hide navigation" aria-controls="appSidebar" aria-expanded="true" title="Hide navigation"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+      <div class="menu-tabs" id="menuTabs" role="tablist" aria-label="Open menu pages"></div>
+        <div class="connection-state" id="connectionState" data-state="disconnected">
+          <span class="state-dot"></span>
+          <span id="connectionLabel">Disconnected</span>
+        </div>
+      </div>
+      <section class="menu-empty app-overview" id="noMenuOpen" aria-live="polite">
+        <div class="menu-empty-content">
+          <p class="eyebrow">RFID PLATFORM · CLIENT DEMO</p>
+          <h1>RFID Reader Client</h1>
+          <p>Connect to a reader and use the RFID API through this application. Authentication is handled by the app server.</p>
+          <div class="overview-features">
+            <article><span class="overview-icon">01</span><div><h2>Mass batch initialize</h2><p>Automatically find eligible tags and set their EPC to 24 zero characters.</p></div></article>
+            <article><span class="overview-icon">02</span><div><h2>Manual tag tools</h2><p>Read inventory, select tags with a memory mask, and write an EPC manually.</p></div></article>
+            <article><span class="overview-icon">03</span><div><h2>Reader activity</h2><p>Review connection state, API requests, and operation results in the activity log.</p></div></article>
+          </div>
+        </div>
+      </section>
+      <section class="menu-page" id="menuPage-mass-batch" data-menu-panel data-menu-title="Mass Batch Initialize Tag" role="tabpanel" aria-label="Mass Batch Initialize Tag page" hidden>
+      <section class="connection-card card" aria-labelledby="connectionHeading">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">READER SESSION</p>
+            <h2 id="connectionHeading">Connection settings</h2>
+          </div>
+          <span class="session-id" id="sessionId">App authentication · no active session</span>
+        </div>
+        <form id="connectionForm" class="connection-grid">
+          <label class="field">
+            <span>Reader IP</span>
+            <input id="readerIp" type="text" placeholder="192.0.2.10" required />
+          </label>
+          <label class="field port-field">
+            <span>Port</span>
+            <input id="readerPort" type="number" min="1" max="65535" value="8888" required />
+          </label>
+          <div class="connection-actions">
+            <button class="button button-primary" id="connectButton" type="submit">Connect reader</button>
+            <button class="button button-secondary" id="disconnectButton" type="button" disabled>Disconnect</button>
+          </div>
+        </form>
+        <p class="auth-note">The app obtains API access through IAM automatically.</p>
+      </section>
+
+      <section class="workspace card">
+        <div class="workspace-header">
+          <div class="mode-tabs" role="tablist" aria-label="Reader mode">
+            <button class="tab active" id="automaticTab" type="button" role="tab" aria-selected="true" aria-controls="automaticPanel">Automatic</button>
+            <button class="tab" id="manualTab" type="button" role="tab" aria-selected="false" aria-controls="manualPanel">Manual</button>
+          </div>
+          <button class="button button-quiet" id="clearLogButton" type="button">Clear log</button>
+        </div>
+
+        <section class="tab-panel" id="automaticPanel" role="tabpanel" aria-labelledby="automaticTab">
+          <div class="auto-toolbar">
+            <div class="mode-copy">
+              <span class="mode-indicator"></span>
+              <div><strong>Automatic EPC initialization</strong><small>Writes a zero EPC to each eligible tag found.</small></div>
+            </div>
+            <div class="auto-actions">
+              <button class="button button-secondary" id="restartButton" type="button" disabled>Restart</button>
+              <button class="button button-primary" id="autoButton" type="button" disabled>Start initialization</button>
+            </div>
+          </div>
+          <div class="count-panel">
+            <div class="count-label">TAGS INITIALIZED THIS RUN</div>
+            <output class="count-value" id="tagCount" aria-live="polite">0</output>
+            <div class="count-caption" id="scanCaption">Connect a reader to initialize tags.</div>
+          </div>
+          <div class="panel-note"><span class="note-icon">i</span> Each eligible TID+EPC record is counted after the API confirms its write. Tags already set to 24 zeros are skipped.</div>
+        </section>
+
+        <section class="tab-panel hidden" id="manualPanel" role="tabpanel" aria-labelledby="manualTab" hidden>
+          <div class="manual-actions">
+            <button class="button button-secondary" id="readButton" type="button" disabled>Read tags</button>
+            <label class="field epc-field"><span>New EPC · 24 hex characters</span><input id="epcInput" type="text" maxlength="26" placeholder="0092000000000000AAC50000" /></label>
+            <button class="button button-primary" id="writeButton" type="button" disabled>Write EPC</button>
+          </div>
+          <div class="mask-card">
+            <div class="mask-title"><strong>Tag selection mask</strong><span>Filters inventory and limits write selection</span></div>
+            <div class="mask-controls">
+              <label class="field bank-field"><span>Memory bank</span><select id="maskBank"><option value="1">EPC</option><option value="2">TID</option><option value="3">USER</option></select></label>
+              <label class="field address-field"><span>Start address · bytes</span><input id="maskAddress" type="number" min="0" value="4" /></label>
+              <label class="field mask-data-field"><span>Match data · hex bytes</span><input id="maskData" type="text" placeholder="0092" /></label>
+              <button class="button button-secondary" id="maskButton" type="button" disabled>Set mask</button>
+              <button class="button button-quiet" id="unmaskButton" type="button" disabled>Clear mask</button>
+            </div>
+            <p class="help-text" id="maskStatus">No mask set. EPC uses byte address 4; TID and USER use byte address 0.</p>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>EPC</th><th>TID</th><th>ANT</th><th>RSSI</th><th>PC</th><th>USER</th><th>SENSOR</th></tr></thead>
+              <tbody id="tagRows"><tr class="empty-row"><td colspan="7">No inventory results yet. Select Read tags to scan.</td></tr></tbody>
+            </table>
+          </div>
+        </section>
+      </section>
+
+      <section class="log-card card" aria-labelledby="logHeading">
+        <div class="log-heading"><div><p class="eyebrow">ACTIVITY</p><h2 id="logHeading">Request log</h2></div><span id="logCount">0 entries</span></div>
+        <div class="log-list" id="logList" aria-live="polite"><div class="log-empty">Requests and reader events will appear here.</div></div>
+      </section>
+      <footer>RFID API client demo <span>·</span> API credentials are kept in this browser session only.</footer>
+      </section>
+      <section class="menu-page" id="menuPage-example-1" data-menu-panel data-menu-title="Example Menu #1" role="tabpanel" aria-label="Example Menu #1 page" hidden>
+        <div class="card placeholder-page-card"><p class="eyebrow">PLACEHOLDER PAGE</p><h2>Example Menu #1</h2><p>This page is ready for a future feature.</p></div>
+      </section>
+      <section class="menu-page" id="menuPage-example-2" data-menu-panel data-menu-title="Example Menu #2" role="tabpanel" aria-label="Example Menu #2 page" hidden>
+        <div class="card placeholder-page-card"><p class="eyebrow">PLACEHOLDER PAGE</p><h2>Example Menu #2</h2><p>This page is ready for a future feature.</p></div>
+      </section>
+      <section class="menu-page" id="menuPage-example-3" data-menu-panel data-menu-title="Example Menu #3" role="tabpanel" aria-label="Example Menu #3 page" hidden>
+        <div class="card placeholder-page-card"><p class="eyebrow">PLACEHOLDER PAGE</p><h2>Example Menu #3</h2><p>This page is ready for a future feature.</p></div>
+      </section>
+      </div>
+      </main>
+    </div>
+    <script src="app.js" defer></script>
+  </body>
+</html>
