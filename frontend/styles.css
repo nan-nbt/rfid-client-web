@@ -190,7 +190,11 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .connection-card { padding: 18px 20px; }
 .section-heading, .log-heading { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
 .section-heading { margin-bottom: 14px; }
+.connection-card > .section-heading { padding-bottom: 10px; border-bottom: 1px solid #edf0f2; }
+.log-heading .eyebrow { margin: 0; }
 .eyebrow { margin: 0 0 4px; color: #84909d; font-size: 9px; font-weight: 700; letter-spacing: 1.1px; }
+.eyebrow-icon-label { display: flex; align-items: center; gap: 5px; }
+.eyebrow-icon-label svg { width: 13px; height: 13px; flex: none; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.7; }
 .section-heading h2, .log-heading h2 { margin: 0; color: var(--ink); font-size: 14px; font-weight: 650; }
 .session-id { color: #758393; font: 10px var(--mono); text-align: right; }
 .connection-grid { display: grid; grid-template-columns: minmax(220px, 1fr) 120px auto; align-items: end; gap: 10px; }
@@ -200,7 +204,19 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .field input:focus, .field select:focus { border-color: #87a6ef; box-shadow: 0 0 0 3px #2463eb15; }
 .field input::placeholder { color: #a5afba; }
 .connection-actions { display: flex; gap: 7px; }
-.auth-note { margin: 9px 0 0; color: #87929e; font-size: 10px; }
+.reader-settings-grid { display: grid; grid-template-columns: minmax(0, 1fr) 1px minmax(0, 1fr); align-items: stretch; gap: 20px; }
+.settings-heading { min-height: 48px; margin-bottom: 11px; }
+.settings-heading h3 { margin: 0; color: var(--ink); font-size: 12px; font-weight: 650; }
+.settings-heading p { margin: 4px 0 0; color: var(--muted); font-size: 10px; line-height: 1.35; }
+.connection-settings .connection-grid { grid-template-columns: minmax(0, 1fr) 100px; }
+.connection-settings .connection-actions { grid-column: 1 / -1; }
+.settings-divider { width: 1px; background: var(--line); }
+.power-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(125px, auto); align-items: end; gap: 10px; }
+.power-persist-field { grid-column: 2; grid-row: 1; }
+.power-grid > .button { grid-column: 1 / -1; grid-row: 2; justify-self: start; }
+.power-persist-field { display: flex; min-height: 36px; align-items: center; gap: 8px; color: #526170; font-size: 10px; font-weight: 550; cursor: pointer; }
+.power-persist-field input { width: 15px; height: 15px; margin: 0; accent-color: var(--blue); }
+.settings-note { display: flex; align-items: flex-start; gap: 8px; margin: auto 0 0; padding-top: 11px; color: #7b8793; font-size: 10px; line-height: 1.5; }
 
 .button { min-height: 36px; padding: 0 13px; border: 1px solid transparent; border-radius: 7px; font-size: 10px; font-weight: 650; white-space: nowrap; cursor: pointer; transition: background .15s, border-color .15s, color .15s; }
 .button:disabled { opacity: .48; cursor: not-allowed; }
@@ -291,6 +307,8 @@ footer span { padding: 0 4px; color: #c1c8ce; }
   .menu-tab-select { max-width: 210px; padding: 0 10px; }
   .sidebar-toggle { grid-row: 2; grid-column: 1; justify-self: start; margin: 0 0 2px 5px; }
   .connection-card { padding: 14px; }
+  .reader-settings-grid { grid-template-columns: 1fr; gap: 15px; }
+  .settings-divider { width: auto; height: 1px; }
   .connection-grid { grid-template-columns: minmax(0, 1fr) 100px; }
   .connection-actions { grid-column: 1 / -1; }
   .connection-actions .button { flex: 1; }

@@ -8,6 +8,7 @@ class RfidClientApp {
   const elements = {
     readerIp: $('readerIp'), readerPort: $('readerPort'), connectionForm: $('connectionForm'),
     connectButton: $('connectButton'), disconnectButton: $('disconnectButton'), connectionState: $('connectionState'), connectionLabel: $('connectionLabel'), sessionId: $('sessionId'),
+    powerForm: $('powerForm'), readerPower: $('readerPower'), persistPower: $('persistPower'), powerButton: $('powerButton'), powerStatus: $('powerStatus'),
     authenticatedUser: $('authenticatedUser'),
     userMenuButton: $('userMenuButton'), userMenuPanel: $('userMenuPanel'),
     openProfileButton: $('openProfileButton'), profileDialog: $('profileDialog'), profileCloseButton: $('profileCloseButton'), profileDetails: $('profileDetails'),
@@ -96,7 +97,7 @@ class RfidClientApp {
     elements.disconnectButton.disabled = !connected || connecting || state.busy;
     elements.autoButton.disabled = !connected || connecting || (state.busy && !state.auto);
     elements.restartButton.disabled = !connected || connecting || state.busy;
-    for (const control of [elements.readButton, elements.writeButton, elements.maskButton, elements.unmaskButton]) {
+    for (const control of [elements.readButton, elements.writeButton, elements.maskButton, elements.unmaskButton, elements.readerPower, elements.persistPower, elements.powerButton]) {
       control.disabled = !connected || connecting || state.busy || state.auto;
     }
   }
@@ -271,6 +272,27 @@ class RfidClientApp {
       setConnected(true);
       log('INFO', `Connected to ${result?.data?.device_address || `${elements.readerIp.value}:${elements.readerPort.value}`}`);
     } catch (error) { state.connectionId = ''; setConnected(false); showError(error); }
+  });
+
+  elements.powerForm.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    if (!elements.powerForm.reportValidity()) return;
+    const power = Number(elements.readerPower.value);
+    if (!Number.isInteger(power) || power < 0 || power > 30) {
+      showError(new Error('RF power must be a whole number from 0 to 30.'));
+      return;
+    }
+    const save = elements.persistPower.checked;
+    elements.powerStatus.textContent = 'Applying RF power setting…';
+    await runManual(async () => {
+      try {
+        const result = await request('POST', 'power', { connectionId: state.connectionId, power, save });
+        elements.powerStatus.textContent = result?.data?.message || `Reader power set to ${result?.data?.power ?? power}${save ? ' and saved' : ''}.`;
+      } catch (error) {
+        elements.powerStatus.textContent = `Could not update RF power: ${error.message}`;
+        throw error;
+      }
+    });
   });
 
   elements.disconnectButton.addEventListener('click', async () => {
