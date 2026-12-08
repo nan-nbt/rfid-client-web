@@ -11,6 +11,7 @@ class RfidClientApp {
     powerForm: $('powerForm'), readerPower: $('readerPower'), persistPower: $('persistPower'), powerButton: $('powerButton'), powerStatus: $('powerStatus'),
     authenticatedUser: $('authenticatedUser'),
     userMenuButton: $('userMenuButton'), userMenuPanel: $('userMenuPanel'),
+    themeSelect: $('themeSelect'),
     openProfileButton: $('openProfileButton'), profileDialog: $('profileDialog'), profileCloseButton: $('profileCloseButton'), profileDetails: $('profileDetails'),
     automaticTab: $('automaticTab'), manualTab: $('manualTab'), automaticPanel: $('automaticPanel'), manualPanel: $('manualPanel'),
     menuTabs: $('menuTabs'), noMenuOpen: $('noMenuOpen'), sidebarToggle: $('sidebarToggle'),
@@ -25,6 +26,34 @@ class RfidClientApp {
   const menuTabs = new MenuTabs({ tabsElement: elements.menuTabs, emptyElement: elements.noMenuOpen, sidebarToggle: elements.sidebarToggle });
   const request = (...args) => apiClient.request(...args);
   const log = (...args) => activityLog.add(...args);
+
+  const themePreferenceKey = 'rfid-client-theme';
+  const systemTheme = window.matchMedia('(prefers-color-scheme: dark)');
+  let selectedTheme = 'system';
+
+  function applyTheme(theme, persist = false) {
+    selectedTheme = ['system', 'light', 'dark'].includes(theme) ? theme : 'system';
+    const resolvedTheme = selectedTheme === 'system' ? (systemTheme.matches ? 'dark' : 'light') : selectedTheme;
+    document.documentElement.dataset.theme = selectedTheme;
+    document.documentElement.dataset.resolvedTheme = resolvedTheme;
+    document.documentElement.style.colorScheme = resolvedTheme;
+    const themeColor = document.querySelector('meta[name="theme-color"]');
+    if (themeColor) themeColor.content = resolvedTheme === 'dark' ? '#111923' : '#f5f6f8';
+    elements.themeSelect.value = selectedTheme;
+    if (persist) {
+      try { localStorage.setItem(themePreferenceKey, selectedTheme); }
+      catch { /* Theme still applies for the current page when storage is unavailable. */ }
+    }
+  }
+
+  let savedTheme = 'system';
+  try { savedTheme = localStorage.getItem(themePreferenceKey) || 'system'; }
+  catch { /* Use the system preference when storage is unavailable. */ }
+  applyTheme(savedTheme);
+  elements.themeSelect.addEventListener('change', () => applyTheme(elements.themeSelect.value, true));
+  systemTheme.addEventListener('change', () => {
+    if (selectedTheme === 'system') applyTheme('system');
+  });
 
   const profilePromise = fetch('/auth/me', { headers: { Accept: 'application/json' } })
     .then((response) => response.ok ? response.json() : null)
