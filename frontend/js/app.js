@@ -1,4 +1,9 @@
-(() => {
+import { ActivityLog } from './activity-log.js';
+import { ApiClient } from './api-client.js';
+import { MenuTabs } from './menu-tabs.js';
+
+class RfidClientApp {
+  constructor() {
   const $ = (id) => document.getElementById(id);
   const elements = {
     readerIp: $('readerIp'), readerPort: $('readerPort'), connectionForm: $('connectionForm'),
@@ -10,10 +15,12 @@
     maskBank: $('maskBank'), maskAddress: $('maskAddress'), maskData: $('maskData'), maskButton: $('maskButton'), unmaskButton: $('unmaskButton'), maskStatus: $('maskStatus'), tagRows: $('tagRows')
   };
   const ZERO_EPC = '000000000000000000000000';
-  const menuLinks = () => [...document.querySelectorAll('.sidebar-link[data-menu-id]')];
-  const initialMenuId = '';
-  const state = { connectionId: '', auto: false, timer: null, busy: false, logs: [], mask: null, scanNumber: 0, initializedCount: 0, processedRecords: new Set(), skippedRecords: new Set(), openMenuIds: initialMenuId ? [initialMenuId] : [], activeMenuId: initialMenuId };
-  const apiPath = '/api/uhf/';
+  const state = { connectionId: '', auto: false, timer: null, busy: false, mask: null, scanNumber: 0, initializedCount: 0, processedRecords: new Set(), skippedRecords: new Set() };
+  const activityLog = new ActivityLog(elements.logList, elements.logCount);
+  const apiClient = new ApiClient('/api/uhf/', activityLog);
+  const menuTabs = new MenuTabs({ tabsElement: elements.menuTabs, emptyElement: elements.noMenuOpen, sidebarToggle: elements.sidebarToggle });
+  const request = (...args) => apiClient.request(...args);
+  const log = (...args) => activityLog.add(...args);
 
   function updateControls(connecting = false) {
     const connected = Boolean(state.connectionId);
@@ -33,142 +40,8 @@
     updateControls(connecting);
   }
 
-  function log(kind, detail, duration = '', success = null) {
-    const now = new Date();
-    state.logs.unshift({ time: now.toLocaleTimeString([], { hour12: false }), kind, detail, duration, success });
-    state.logs = state.logs.slice(0, 150);
-    renderLogs();
-  }
-
-  function renderLogs() {
-    elements.logCount.textContent = `${state.logs.length} ${state.logs.length === 1 ? 'entry' : 'entries'}`;
-    if (!state.logs.length) {
-      elements.logList.innerHTML = '<div class="log-empty">Requests and reader events will appear here.</div>';
-      return;
-    }
-    elements.logList.innerHTML = state.logs.map((entry) => {
-      const kindClass = entry.success === false ? 'error' : entry.success === true ? 'success' : '';
-      return `<div class="log-entry"><span class="log-time">${entry.time}</span><span class="log-kind ${kindClass}">${escapeHtml(entry.kind)}</span><span class="log-detail" title="${escapeHtml(entry.detail)}">${escapeHtml(entry.detail)}</span><span class="log-duration">${escapeHtml(String(entry.duration))}</span></div>`;
-    }).join('');
-  }
-
   function escapeHtml(value) {
     return String(value).replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
-  }
-
-  function menuLink(id) {
-    return menuLinks().find((link) => link.dataset.menuId === id);
-  }
-
-  function renderMenuTabs() {
-    elements.menuTabs.replaceChildren();
-    for (const id of state.openMenuIds) {
-      const link = menuLink(id);
-      if (!link) continue;
-      const item = document.createElement('div');
-      item.className = `menu-tab${id === state.activeMenuId ? ' active' : ''}`;
-      item.setAttribute('role', 'presentation');
-
-      const select = document.createElement('button');
-      select.type = 'button';
-      select.className = 'menu-tab-select';
-      select.setAttribute('role', 'tab');
-      select.setAttribute('aria-selected', String(id === state.activeMenuId));
-      select.dataset.menuTab = id;
-      select.tabIndex = id === state.activeMenuId ? 0 : -1;
-      select.setAttribute('aria-controls', `menuPage-${id}`);
-      select.textContent = link.dataset.menuTitle || link.textContent.trim();
-      item.appendChild(select);
-
-      const close = document.createElement('button');
-      close.type = 'button';
-      close.className = 'menu-tab-close';
-      close.dataset.menuClose = id;
-      close.setAttribute('aria-label', `Close ${select.textContent}`);
-      close.title = `Close ${select.textContent}`;
-      close.textContent = '×';
-      item.appendChild(close);
-      elements.menuTabs.appendChild(item);
-    }
-  }
-
-  function activateMenuTab(id) {
-    const link = menuLink(id);
-    const page = $(`menuPage-${id}`);
-    if (!link || !page || !state.openMenuIds.includes(id)) return;
-    state.activeMenuId = id;
-    const title = link.dataset.menuTitle || link.textContent.trim();
-    document.title = title;
-    elements.noMenuOpen.hidden = true;
-    page.setAttribute('aria-label', `${title} page`);
-    document.querySelectorAll('[data-menu-panel]').forEach((panel) => { panel.hidden = panel !== page; });
-    menuLinks().forEach((menu) => {
-      const active = menu.dataset.menuId === id;
-      menu.classList.toggle('active', active);
-      if (active) menu.setAttribute('aria-current', 'page');
-      else menu.removeAttribute('aria-current');
-    });
-    const tabs = [...elements.menuTabs.querySelectorAll('[data-menu-tab]')];
-    tabs.forEach((tab) => {
-      const active = tab.dataset.menuTab === id;
-      tab.setAttribute('aria-selected', String(active));
-      tab.tabIndex = active ? 0 : -1;
-      tab.parentElement.classList.toggle('active', active);
-    });
-    tabs.find((tab) => tab.dataset.menuTab === id)?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-  }
-
-  function openMenuTab(id) {
-    const page = $(`menuPage-${id}`);
-    if (!menuLink(id) || !page) return;
-    if (!state.openMenuIds.includes(id)) {
-      state.openMenuIds.push(id);
-      renderMenuTabs();
-    }
-    activateMenuTab(id);
-  }
-
-  function closeMenuTab(id) {
-    const index = state.openMenuIds.indexOf(id);
-    if (index < 0) return;
-    state.openMenuIds.splice(index, 1);
-    renderMenuTabs();
-    if (state.activeMenuId === id) {
-      const next = state.openMenuIds[Math.max(0, index - 1)];
-      if (next) activateMenuTab(next);
-      else {
-        state.activeMenuId = '';
-        document.title = 'Client Demo';
-        document.querySelectorAll('[data-menu-panel]').forEach((panel) => { panel.hidden = true; });
-        elements.noMenuOpen.hidden = false;
-        menuLinks().forEach((menu) => { menu.classList.remove('active'); menu.removeAttribute('aria-current'); });
-      }
-    }
-    const activeTab = [...elements.menuTabs.querySelectorAll('[data-menu-tab]')]
-      .find((tab) => tab.dataset.menuTab === state.activeMenuId);
-    (activeTab || elements.sidebarToggle).focus();
-  }
-
-  async function request(method, endpoint, params = {}) {
-    const url = new URL(apiPath + endpoint, window.location.origin);
-    for (const [key, value] of Object.entries(params)) if (value !== undefined && value !== null && value !== '') url.searchParams.set(key, String(value));
-    const started = performance.now();
-    let response;
-    let body;
-    try {
-      response = await fetch(url, { method, headers: { Accept: 'application/json' } });
-      body = await response.json();
-    } catch (error) {
-      const ms = Math.round(performance.now() - started);
-      log(method, `${endpoint}: ${error.message || 'Network error'}`, `${ms} ms`, false);
-      throw new Error(`Could not reach the client server or RFID API. Check the app server and network. ${error.message || ''}`.trim());
-    }
-    const ms = Math.round(performance.now() - started);
-    const ok = response.ok && body && body.success !== false;
-    const message = body?.error?.message || body?.message || response.statusText || 'Request failed';
-    log(`${method} ${endpoint}`, `${response.status} · ${message}`, `${ms} ms`, ok);
-    if (!ok) throw new Error(`${response.status}: ${message}`);
-    return body;
   }
 
   function showError(error) {
@@ -344,41 +217,13 @@
     } catch (error) { showError(error); }
   });
 
-  menuLinks().forEach((link) => link.addEventListener('click', (event) => {
-    event.preventDefault();
-    openMenuTab(link.dataset.menuId);
-  }));
-  elements.menuTabs.addEventListener('click', (event) => {
-    const close = event.target.closest('[data-menu-close]');
-    if (close) { closeMenuTab(close.dataset.menuClose); return; }
-    const tab = event.target.closest('[data-menu-tab]');
-    if (tab) activateMenuTab(tab.dataset.menuTab);
-  });
-  elements.menuTabs.addEventListener('keydown', (event) => {
-    const current = event.target.closest('[data-menu-tab]');
-    if (!current) return;
-    const tabs = [...elements.menuTabs.querySelectorAll('[data-menu-tab]')];
-    const index = tabs.indexOf(current);
-    let nextIndex;
-    if (event.key === 'ArrowRight') nextIndex = (index + 1) % tabs.length;
-    else if (event.key === 'ArrowLeft') nextIndex = (index - 1 + tabs.length) % tabs.length;
-    else if (event.key === 'Home') nextIndex = 0;
-    else if (event.key === 'End') nextIndex = tabs.length - 1;
-    else if (event.key === 'Delete') { event.preventDefault(); closeMenuTab(current.dataset.menuTab); return; }
-    else return;
-    event.preventDefault();
-    tabs[nextIndex].focus();
-    activateMenuTab(tabs[nextIndex].dataset.menuTab);
-  });
+  menuTabs.initialize();
   elements.sidebarToggle.addEventListener('click', () => {
     const hidden = document.querySelector('.app-layout').classList.toggle('sidebar-hidden');
     elements.sidebarToggle.setAttribute('aria-expanded', String(!hidden));
     elements.sidebarToggle.setAttribute('aria-label', hidden ? 'Show navigation' : 'Hide navigation');
     elements.sidebarToggle.title = hidden ? 'Show navigation' : 'Hide navigation';
   });
-  renderMenuTabs();
-  if (initialMenuId) activateMenuTab(initialMenuId);
-
   elements.automaticTab.addEventListener('click', () => {
     elements.automaticTab.classList.add('active'); elements.automaticTab.setAttribute('aria-selected', 'true');
     elements.manualTab.classList.remove('active'); elements.manualTab.setAttribute('aria-selected', 'false');
@@ -397,7 +242,7 @@
   });
   elements.restartButton.addEventListener('click', () => beginAutomatic(true));
   elements.readButton.addEventListener('click', () => runManual(async () => renderTags(await inventory())));
-  elements.clearLogButton.addEventListener('click', () => { state.logs = []; renderLogs(); });
+  elements.clearLogButton.addEventListener('click', () => activityLog.clear());
 
   elements.maskBank.addEventListener('change', () => { elements.maskAddress.value = elements.maskBank.value === '1' ? '4' : '0'; });
   elements.maskButton.addEventListener('click', async () => {
@@ -420,4 +265,7 @@
     if (!/^[0-9A-F]{24}$/.test(epc)) { showError(new Error('EPC must be exactly 24 hexadecimal characters (12 bytes).')); return; }
     await runManual(() => request('POST', 'write', { connectionId: state.connectionId, epcCode: epc }));
   });
-})();
+  }
+}
+
+new RfidClientApp();

@@ -2,6 +2,21 @@
 
 A browser UI and local server for the RFID API documented in [`docs/rfidapi.md`](docs/rfidapi.md).
 
+## Project structure
+
+```text
+backend/
+  config/       Environment and application configuration
+  http/         HTTP server and request controllers
+  services/     IAM token provider and RFID API client
+  server.mjs    Backend composition root
+frontend/
+  index.html    Application page
+  styles.css    Application styles
+  js/           Browser controller and reusable UI/API classes
+start.mjs       Local launcher (loads the configured CA chain)
+```
+
 ## Start
 
 Requires Node.js 18 or newer. From this directory, run:

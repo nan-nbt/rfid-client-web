@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('.', import.meta.url));
 const caBundle = resolve(root, 'certs', 'twca-ca-chain.pem');
-const child = spawn(process.execPath, ['server.mjs'], {
+const child = spawn(process.execPath, ['backend/server.mjs'], {
   cwd: root,
   env: { ...process.env, NODE_EXTRA_CA_CERTS: caBundle },
   stdio: 'inherit'
