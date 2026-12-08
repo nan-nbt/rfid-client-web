@@ -23,7 +23,7 @@ export class AuthController {
 
   async handleLogin(req, res, url) {
     if (req.method !== 'GET') return this.methodNotAllowed(res);
-    if (this.getUser(req)) return this.redirect(res, '/');
+    if (this.getUser(req)) return this.redirect(res, this.config.basePath);
     await this.beginLogin(res, url.searchParams.get('prompt') === 'login' ? 'login' : '');
   }
 
@@ -69,7 +69,7 @@ export class AuthController {
       };
       const sessionId = this.sessionStore.createSession(user, idToken, profile);
       res.setHeader('Set-Cookie', [this.sessionCookie(sessionId), clearBindingCookie]);
-      this.redirect(res, '/');
+      this.redirect(res, this.config.basePath);
     } catch (error) {
       console.error(`Keycloak sign-in failed: ${error.message}`);
       this.writeSignInError(res);
@@ -91,13 +91,13 @@ export class AuthController {
     const session = this.sessionStore.getSession(sessionId);
     this.sessionStore.deleteSession(sessionId);
     this.appendCookie(res, this.sessionCookie('', true));
-    if (!session?.idToken) return this.redirect(res, '/');
+    if (!session?.idToken) return this.redirect(res, this.config.basePath);
     try {
       const logoutUrl = await this.provider.createLogoutUrl(session.idToken);
       this.redirect(res, logoutUrl);
     } catch (error) {
       console.error(`Could not end the Keycloak session: ${error.message}`);
-      this.redirect(res, '/');
+      this.redirect(res, this.config.basePath);
     }
   }
 
@@ -123,14 +123,14 @@ export class AuthController {
 
   sessionCookie(value, clear = false) {
     const maxAge = clear ? 0 : this.config.oidcSessionTtlSeconds;
-    return `${this.cookieName}=${value}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAge}${this.config.oidcCookieSecure ? '; Secure' : ''}`;
+    return `${this.cookieName}=${value}; Path=${this.config.basePath}; HttpOnly; SameSite=Lax; Max-Age=${maxAge}${this.config.oidcCookieSecure ? '; Secure' : ''}`;
   }
 
   transactionCookieName(state) { return `rfid_oidc_${state}`; }
 
   transactionCookie(state, value, clear = false) {
     const maxAge = clear ? 0 : 600;
-    return `${this.transactionCookieName(state)}=${value}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAge}${this.config.oidcCookieSecure ? '; Secure' : ''}`;
+    return `${this.transactionCookieName(state)}=${value}; Path=${this.config.basePath}; HttpOnly; SameSite=Lax; Max-Age=${maxAge}${this.config.oidcCookieSecure ? '; Secure' : ''}`;
   }
 
   appendCookie(res, cookie) {
@@ -150,6 +150,6 @@ export class AuthController {
 
   writeSignInError(res) {
     res.writeHead(401, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' });
-    res.end('<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sign-in failed</title><body><main><h1>Sign-in failed</h1><p>Keycloak sign-in could not be completed.</p><a href="/auth/login">Try again</a></main></body></html>');
+    res.end(`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sign-in failed</title><body><main><h1>Sign-in failed</h1><p>Keycloak sign-in could not be completed.</p><a href="${this.config.basePath}auth/login">Try again</a></main></body></html>`);
   }
 }

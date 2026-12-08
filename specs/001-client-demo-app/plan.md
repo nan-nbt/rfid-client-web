@@ -4,13 +4,16 @@
 
 ## Architecture
 
-- Node.js 18+ ECMAScript modules; no runtime package dependencies.
+- Node.js 22.12+ ECMAScript modules; backend uses built-ins and the Vue client is bundled as static assets.
+- Vue 3 single-file components and Vite provide the reactive frontend and production build.
 - `start.mjs` launches `backend/server.mjs` and supplies the configured local CA bundle to Node TLS.
-- `backend/server.mjs` composes configuration, authentication and RFID services, HTTP controllers, and the loopback HTTP server.
+- `Dockerfile` builds the Vue bundle in a Node 26 stage and packages the backend into a non-root runtime image. `compose.yaml` injects runtime environment settings, mounts the CA bundle read-only, and publishes the app only on host loopback for Nginx.
+- `backend/server.mjs` composes configuration, authentication and RFID services, HTTP controllers, and the HTTP server. `HOST` defaults to loopback and is set to `0.0.0.0` only inside the container; Compose publishes its port on host loopback.
+- `APP_BASE_PATH` scopes backend routes, auth cookies, and the OIDC callback. Vite uses the same path as its asset and browser API base when building the Docker image.
 - `backend/config/` loads and validates environment settings.
-- `backend/http/` routes requests, handles auth and API responses, and serves an explicit frontend asset allowlist.
+- `backend/http/` routes requests, handles auth and API responses, and serves the built frontend bundle with path containment.
 - `backend/services/` implements Keycloak OIDC, in-memory app sessions, RFID service-account token caching, and RFID API calls.
-- `frontend/index.html` and `frontend/styles.css` define the UI; `frontend/js/` contains browser app and feature modules.
+- `frontend/index.html` is the Vite entry; `frontend/styles.css` defines the shared design system; `frontend/js/` contains Vue components and composables; `frontend/dist/` contains generated assets served by Node.
 - `docs/rfidapi.md` records the upstream API contract; `spec.md` records application requirements and behavior.
 
 ## Request boundaries
@@ -23,4 +26,4 @@
 
 ## Configuration and runtime
 
-All environment-specific endpoints, client identifiers, credentials, and session settings come from `.env` or process environment variables, with `.env.example` documenting the names and defaults. The server binds to `127.0.0.1`; sessions and token caches are process-local memory.
+All environment-specific endpoints, client identifiers, credentials, and session settings come from `.env` or process environment variables, with `.env.example` documenting the names and defaults. Sessions and token caches are process-local memory. In the Docker deployment, Compose passes `.env` values as runtime variables and mounts the trusted CA chain; secrets and certificates are excluded from the image build context.

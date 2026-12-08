@@ -7,8 +7,9 @@ Follow these rules for all changes in this repository. Project principles are in
 - Keep browser code in `frontend/` and server code in `backend/`.
 - Keep process startup and dependency wiring in `start.mjs` and `backend/server.mjs` respectively.
 - Keep HTTP routing and response handling in `backend/http/`; keep external-service and domain logic in `backend/services/`; keep environment parsing and validation in `backend/config/`.
-- Keep browser features in focused ES modules under `frontend/js/`. `app.js` should wire features together rather than absorb unrelated UI and service responsibilities.
-- Add new served frontend assets to the explicit allowlist in `StaticFileController`.
+- Keep browser features in focused Vue single-file components and composables under `frontend/js/`. `App.vue` should compose features rather than absorb unrelated UI and service responsibilities.
+- Serve only Vite's generated `frontend/dist/` bundle; keep path containment checks in `StaticFileController` and never expose frontend source files.
+- Keep Docker images free of `.env` files, private keys, and certificate bundles. Supply runtime settings and the trusted CA chain through environment configuration and read-only mounts; publish the app port on loopback when Nginx is the host reverse proxy.
 - Organize Spec Kit work under `specs/<three-digit-number>-<short-name>/`; keep `spec.md`, `plan.md`, and `tasks.md` aligned as work progresses.
 
 ## Behavior and integration boundaries
@@ -24,7 +25,7 @@ Follow these rules for all changes in this repository. Project principles are in
 ## Code quality
 
 - Prefer small classes or functions with one clear responsibility and descriptive names.
-- Use the existing ECMAScript module style and Node built-ins unless a dependency has a clear, documented need.
+- Use Vue 3 and Vite for browser code. Keep the backend on Node built-ins unless a dependency has a clear, documented need.
 - Centralize configuration defaults and validation in `AppConfig`; do not read environment variables throughout application logic.
 - Validate and encode data at system boundaries. Escape user- or API-provided values before inserting them into HTML.
 - Keep HTTP status codes and response envelopes consistent with existing helpers.

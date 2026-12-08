@@ -1,0 +1,317 @@
+<script setup>
+import { computed, onBeforeUnmount, reactive, watch } from 'vue';
+import ActivityLog from './ActivityLog.vue';
+import ReaderSession from './ReaderSession.vue';
+
+const ZERO_EPC = '000000000000000000000000';
+const INITIAL_MASK_MESSAGE = 'No mask set. EPC uses byte address 4; TID and USER use byte address 0.';
+const TAG_COLUMNS = ['epc', 'tid', 'ant', 'rssi', 'pc', 'user', 'sensor'];
+
+const props = defineProps({
+  connectionId: { type: String, default: '' },
+  request: { type: Function, required: true },
+  entries: { type: Array, required: true },
+  log: { type: Function, required: true },
+  clearLog: { type: Function, required: true }
+});
+
+const emit = defineEmits(['update:connectionId', 'connection-state']);
+
+const state = reactive({
+  auto: false,
+  busy: false,
+  timer: null,
+  mask: null,
+  mode: 'automatic',
+  scanNumber: 0,
+  initializedCount: 0,
+  processedRecords: new Set(),
+  skippedRecords: new Set(),
+  tags: [],
+  hasScanned: false,
+  maskBank: '1',
+  maskAddress: '4',
+  maskData: '',
+  maskStatus: INITIAL_MASK_MESSAGE,
+  scanCaption: 'Connect a reader to initialize tags.'
+});
+
+const canInteractManually = computed(() => Boolean(props.connectionId) && !state.busy && !state.auto);
+
+function compactHex(value) {
+  return typeof value === 'string' ? value.replace(/\s/g, '').toUpperCase() : '';
+}
+
+function readTagRecord(tag) {
+  const tid = compactHex(tag?.tid);
+  const epc = compactHex(tag?.epc);
+  if (!tid || !/^(?:[0-9A-F]{2})+$/.test(tid)) return { reason: 'missing or invalid TID' };
+  if (!epc || !/^(?:[0-9A-F]{2})+$/.test(epc)) return { reason: 'missing or invalid EPC', tid };
+  return { tid, epc, key: `${tid}:${epc}` };
+}
+
+async function inventory(showInTable = false) {
+  const result = await props.request('GET', 'inventory', { connectionId: props.connectionId });
+  const tags = Array.isArray(result.data) ? result.data : [];
+  if (showInTable) {
+    state.tags = tags;
+    state.hasScanned = true;
+  }
+  return tags;
+}
+
+async function clearMask(bank) {
+  await props.request('POST', 'unmask', { connectionId: props.connectionId, bank });
+  state.mask = null;
+  state.maskStatus = INITIAL_MASK_MESSAGE;
+}
+
+async function initializeTag(record) {
+  try {
+    await props.request('POST', 'mask', {
+      connectionId: props.connectionId,
+      bank: 2,
+      startAddress: 0,
+      data: record.tid
+    });
+    state.mask = { bank: '2', data: record.tid };
+    state.maskStatus = `Automatic TID selection · ${record.tid}`;
+    await props.request('POST', 'write', { connectionId: props.connectionId, epcCode: ZERO_EPC });
+    return true;
+  } catch (error) {
+    props.log('CLIENT', error.message, '', false);
+    return false;
+  }
+}
+
+function stopAutomatic(message = 'Automatic initialization stopped.') {
+  state.auto = false;
+  clearTimeout(state.timer);
+  state.timer = null;
+  if (message) props.log('INFO', message);
+}
+
+async function automaticLoop() {
+  if (!state.auto || state.busy || !props.connectionId) return;
+  state.busy = true;
+
+  try {
+    const tags = await inventory();
+    state.scanNumber += 1;
+    state.scanCaption = `Scan ${state.scanNumber} · ${new Date().toLocaleTimeString([], { hour12: false })}`;
+    const seenThisScan = new Set();
+
+    for (const tag of tags) {
+      if (!state.auto) break;
+      const record = readTagRecord(tag);
+      if (record.reason) {
+        const skippedKey = `${record.tid || 'no-tid'}:${compactHex(tag?.epc)}`;
+        if (!state.skippedRecords.has(skippedKey)) {
+          state.skippedRecords.add(skippedKey);
+          props.log('INFO', `Skipped tag: ${record.reason}.`);
+        }
+        continue;
+      }
+      if (record.epc === ZERO_EPC || state.processedRecords.has(record.key) || seenThisScan.has(record.key)) continue;
+
+      seenThisScan.add(record.key);
+      if (await initializeTag(record)) {
+        state.processedRecords.add(record.key);
+        state.initializedCount += 1;
+        props.log('SUCCESS', `Initialized TID ${record.tid} · EPC ${ZERO_EPC}`, '', true);
+      }
+    }
+  } catch (error) {
+    props.log('CLIENT', error.message, '', false);
+  } finally {
+    if (state.mask && props.connectionId) {
+      try {
+        await clearMask(2);
+      } catch (error) {
+        props.log('CLIENT', `Could not clear automatic TID mask: ${error.message}`, '', false);
+        stopAutomatic('Automatic initialization stopped because its TID mask could not be cleared.');
+      }
+    }
+
+    state.busy = false;
+    if (state.auto) state.timer = setTimeout(automaticLoop, 800);
+  }
+}
+
+async function beginAutomatic(reset = false) {
+  if (!props.connectionId || state.busy) return;
+  clearTimeout(state.timer);
+  state.timer = null;
+
+  if (reset) {
+    state.initializedCount = 0;
+    state.scanNumber = 0;
+    state.processedRecords.clear();
+    state.skippedRecords.clear();
+    state.scanCaption = 'Counter reset · scanning now.';
+  }
+
+  if (state.mask) {
+    state.busy = true;
+    try {
+      await clearMask(state.mask.bank);
+    } catch (error) {
+      props.log('CLIENT', error.message, '', false);
+      state.busy = false;
+      return;
+    }
+    state.busy = false;
+  }
+
+  state.auto = true;
+  props.log('INFO', reset ? 'Automatic initialization restarted.' : 'Automatic initialization started.');
+  automaticLoop();
+}
+
+async function runManual(action) {
+  if (!canInteractManually.value) return;
+  state.busy = true;
+  try {
+    await action();
+  } catch (error) {
+    props.log('CLIENT', error.message, '', false);
+  } finally {
+    state.busy = false;
+  }
+}
+
+async function readTags() {
+  await runManual(() => inventory(true));
+}
+
+async function setMask() {
+  const data = state.maskData.replace(/\s/g, '');
+  const address = Number(state.maskAddress);
+  if (!data || !/^(?:[0-9a-f]{2})+$/i.test(data)) {
+    props.log('CLIENT', 'Mask data must contain one or more complete hexadecimal bytes.', '', false);
+    return;
+  }
+  if (!Number.isInteger(address) || address < 0) {
+    props.log('CLIENT', 'Start address must be a non-negative byte offset.', '', false);
+    return;
+  }
+
+  await runManual(async () => {
+    const result = await props.request('POST', 'mask', {
+      connectionId: props.connectionId,
+      bank: state.maskBank,
+      startAddress: address,
+      data
+    });
+    state.mask = { bank: state.maskBank, data: result?.data?.match_bytes || data };
+    state.maskStatus = `Mask active · ${['', 'EPC', 'TID', 'USER'][state.maskBank]} bank · ${state.mask.data}`;
+  });
+}
+
+async function removeMask() {
+  const bank = state.mask?.bank || state.maskBank;
+  await runManual(() => clearMask(bank));
+}
+
+async function writeEpc() {
+  const epc = state.newEpc.replace(/\s/g, '').toUpperCase();
+  if (!/^[0-9A-F]{24}$/.test(epc)) {
+    props.log('CLIENT', 'EPC must be exactly 24 hexadecimal characters (12 bytes).', '', false);
+    return;
+  }
+  await runManual(() => props.request('POST', 'write', { connectionId: props.connectionId, epcCode: epc }));
+}
+
+state.newEpc = '';
+
+watch(() => props.connectionId, (connectionId) => {
+  if (!connectionId) {
+    state.mask = null;
+    state.maskStatus = INITIAL_MASK_MESSAGE;
+    if (state.auto) stopAutomatic('Automatic initialization stopped after disconnect.');
+  }
+});
+
+onBeforeUnmount(() => {
+  stopAutomatic('');
+});
+
+defineExpose({ stopAutomatic });
+</script>
+
+<template>
+  <section class="connection-workspace">
+    <ReaderSession
+      :connection-id="connectionId"
+      :request="request"
+      :operation-busy="state.busy"
+      :automatic-running="state.auto"
+      @update:connection-id="emit('update:connectionId', $event)"
+      @update:connection-state="emit('connection-state', $event)"
+      @disconnecting="stopAutomatic('Automatic initialization stopped for disconnect.')"
+      @operation-change="state.busy = $event"
+      @log="log"
+    />
+
+    <section class="workspace card">
+      <div class="workspace-header">
+        <div class="mode-tabs" role="tablist" aria-label="Reader mode">
+          <button class="tab" :class="{ active: state.mode === 'automatic' }" type="button" role="tab" :aria-selected="state.mode === 'automatic'" aria-controls="automaticPanel" @click="state.mode = 'automatic'">Automatic</button>
+          <button class="tab" :class="{ active: state.mode === 'manual' }" type="button" role="tab" :aria-selected="state.mode === 'manual'" aria-controls="manualPanel" @click="state.mode = 'manual'">Manual</button>
+        </div>
+        <button class="button button-quiet" type="button" @click="clearLog">Clear log</button>
+      </div>
+
+      <section v-show="state.mode === 'automatic'" class="tab-panel" role="tabpanel" id="automaticPanel">
+        <div class="auto-toolbar">
+          <div class="mode-copy">
+            <span class="mode-indicator" :class="{ active: state.auto }"></span>
+            <div><strong>Automatic EPC initialization</strong><small>Writes a zero EPC to each eligible tag found.</small></div>
+          </div>
+          <div class="auto-actions">
+            <button class="button button-secondary" type="button" :disabled="!connectionId || state.busy" @click="beginAutomatic(true)">Restart</button>
+            <button class="button button-primary" type="button" :disabled="!connectionId || (state.busy && !state.auto)" @click="state.auto ? stopAutomatic() : beginAutomatic()">{{ state.auto ? 'Stop initialization' : 'Start initialization' }}</button>
+          </div>
+        </div>
+        <div class="count-panel">
+          <div class="count-label">TAGS INITIALIZED THIS RUN</div>
+          <output class="count-value" aria-live="polite">{{ state.initializedCount }}</output>
+          <div class="count-caption">{{ state.scanCaption }}</div>
+        </div>
+        <div class="panel-note"><span class="note-icon" aria-hidden="true">i</span> Each eligible TID+EPC record is counted after the API confirms its write. Tags already set to 24 zeros are skipped.</div>
+      </section>
+
+      <section v-show="state.mode === 'manual'" class="tab-panel" role="tabpanel" id="manualPanel">
+        <div class="manual-actions">
+          <button class="button button-secondary" type="button" :disabled="!canInteractManually" @click="readTags">Read tags</button>
+          <label class="field epc-field"><span>New EPC · 24 hex characters</span><input v-model="state.newEpc" type="text" maxlength="26" placeholder="0092000000000000AAC50000" :disabled="!canInteractManually" /></label>
+          <button class="button button-primary" type="button" :disabled="!canInteractManually" @click="writeEpc">Write EPC</button>
+        </div>
+        <div class="mask-card">
+          <div class="mask-title"><strong>Tag selection mask</strong><span>Filters inventory and limits write selection</span></div>
+          <div class="mask-controls">
+            <label class="field bank-field"><span>Memory bank</span><select v-model="state.maskBank" :disabled="!canInteractManually" @change="state.maskAddress = state.maskBank === '1' ? '4' : '0'"><option value="1">EPC</option><option value="2">TID</option><option value="3">USER</option></select></label>
+            <label class="field address-field"><span>Start address · bytes</span><input v-model="state.maskAddress" type="number" min="0" :disabled="!canInteractManually" /></label>
+            <label class="field mask-data-field"><span>Match data · hex bytes</span><input v-model="state.maskData" type="text" placeholder="0092" :disabled="!canInteractManually" /></label>
+            <button class="button button-secondary" type="button" :disabled="!canInteractManually" @click="setMask">Set mask</button>
+            <button class="button button-quiet" type="button" :disabled="!connectionId || state.busy || state.auto" @click="removeMask">Clear mask</button>
+          </div>
+          <p class="help-text">{{ state.maskStatus }}</p>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th v-for="column in TAG_COLUMNS" :key="column">{{ column.toUpperCase() }}</th></tr></thead>
+            <tbody>
+              <tr v-if="!state.tags.length" class="empty-row"><td colspan="7">{{ state.hasScanned ? 'No tags returned by this inventory scan.' : 'No inventory results yet. Select Read tags to scan.' }}</td></tr>
+              <tr v-for="(tag, index) in state.tags" :key="`${tag?.tid || ''}:${tag?.epc || ''}:${index}`">
+                <td v-for="column in TAG_COLUMNS" :key="column">{{ tag?.[column] ?? '' }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </section>
+
+    <ActivityLog :entries="entries" @clear="clearLog" />
+  </section>
+</template>

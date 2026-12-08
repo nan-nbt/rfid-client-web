@@ -20,7 +20,7 @@ export class AppConfig {
     AppConfig.loadEnvFile();
     const config = new AppConfig({
       projectRoot,
-      frontendRoot: resolve(projectRoot, 'frontend'),
+      frontendRoot: resolve(projectRoot, 'frontend', 'dist'),
       apiBase: process.env.RFID_API_BASE_URL,
       tokenUrl: process.env.IAM_TOKEN_URL,
       clientId: process.env.IAM_CLIENT_ID,
@@ -28,6 +28,8 @@ export class AppConfig {
       grantType: process.env.IAM_GRANT_TYPE || 'client_credentials',
       scope: process.env.IAM_SCOPE || 'email profile',
       port: Number(process.env.PORT || 8080),
+      host: process.env.HOST || '127.0.0.1',
+      basePath: process.env.APP_BASE_PATH || '/',
       oidcIssuer: process.env.OIDC_ISSUER,
       oidcClientId: process.env.OIDC_CLIENT_ID,
       oidcRedirectUri: process.env.OIDC_REDIRECT_URI,
@@ -52,6 +54,9 @@ export class AppConfig {
     let redirectUri;
     try { issuer = new URL(this.oidcIssuer); redirectUri = new URL(this.oidcRedirectUri); }
     catch { throw new Error('OIDC_ISSUER and OIDC_REDIRECT_URI must be valid absolute URLs.'); }
+    if (!/^\/(?:[A-Za-z0-9_-]+\/)*$/.test(this.basePath)) {
+      throw new Error('APP_BASE_PATH must be / or a slash-delimited path ending with /, such as /client-demo/.');
+    }
     if (issuer.protocol !== 'https:') throw new Error('OIDC_ISSUER must use HTTPS.');
     if (this.oidcUserInfoEndpoint) {
       let userInfoEndpoint;
@@ -59,8 +64,8 @@ export class AppConfig {
       catch { throw new Error('OIDC_USERINFO_ENDPOINT must be a valid absolute URL.'); }
       if (userInfoEndpoint.protocol !== 'https:') throw new Error('OIDC_USERINFO_ENDPOINT must use HTTPS.');
     }
-    if (!['http:', 'https:'].includes(redirectUri.protocol) || redirectUri.search || redirectUri.hash || redirectUri.pathname !== '/') {
-      throw new Error('OIDC_REDIRECT_URI must be an HTTP(S) root URL without a query or fragment.');
+    if (!['http:', 'https:'].includes(redirectUri.protocol) || redirectUri.search || redirectUri.hash || redirectUri.pathname !== this.basePath) {
+      throw new Error('OIDC_REDIRECT_URI must use APP_BASE_PATH and must not contain a query or fragment.');
     }
     if (!this.oidcScopes.split(/\s+/).includes('openid')) throw new Error('OIDC_SCOPES must include openid.');
     if (!Number.isInteger(this.oidcSessionTtlSeconds) || this.oidcSessionTtlSeconds < 60 || this.oidcSessionTtlSeconds > 86400) {

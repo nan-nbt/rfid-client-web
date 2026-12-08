@@ -1,0 +1,31 @@
+services:
+  app:
+    build:
+      context: .
+      args:
+        VITE_BASE_PATH: ${APP_BASE_PATH:-/}
+      secrets:
+        - npmrc
+    image: client-demo:local
+    network_mode: bridge
+    env_file:
+      - .env
+    environment:
+      HOST: 0.0.0.0
+    ports:
+      - "127.0.0.1:${HOST_PORT:-8080}:8080"
+    volumes:
+      - ./certs/twca-ca-chain.pem:/app/certs/twca-ca-chain.pem:ro
+    init: true
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+
+secrets:
+  npmrc:
+    file: ./.npmrc

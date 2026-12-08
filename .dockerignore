@@ -1,0 +1,14 @@
+.git
+.env
+.env.*
+.npmrc
+.npmrc.*
+node_modules
+**/node_modules
+frontend/dist
+certs
+**/*.crt
+**/*.key
+**/*.pem
+specs
+docs

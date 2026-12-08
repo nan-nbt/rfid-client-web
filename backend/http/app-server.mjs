@@ -13,22 +13,30 @@ export class AppServer {
   async handle(req, res) {
     try {
       const url = new URL(req.url, 'http://localhost');
-      const apiMatch = url.pathname.match(/^\/api\/uhf\/([a-z]+)$/);
-      if (await this.authController.handleRoute(req, res, url)) return;
-      const callbackPath = new URL(this.config.oidcRedirectUri).pathname;
-      if (req.method === 'GET' && url.pathname === callbackPath && ['code', 'state', 'error'].some((key) => url.searchParams.has(key))) {
-        return await this.authController.handleCallback(req, res, url);
+      const routeUrl = this.createApplicationUrl(url);
+      if (!routeUrl) {
+        if (this.config.basePath !== '/' && url.pathname === this.config.basePath.slice(0, -1)) {
+          res.writeHead(308, { Location: this.config.basePath, 'Cache-Control': 'no-store' });
+          return res.end();
+        }
+        return this.staticController.notFound(res);
+      }
+
+      const apiMatch = routeUrl.pathname.match(/^\/api\/uhf\/([a-z]+)$/);
+      if (await this.authController.handleRoute(req, res, routeUrl)) return;
+      if (req.method === 'GET' && routeUrl.pathname === '/' && ['code', 'state', 'error'].some((key) => routeUrl.searchParams.has(key))) {
+        return await this.authController.handleCallback(req, res, routeUrl);
       }
       if (!this.authController.getUser(req)) {
         if (apiMatch) return jsonResponse(res, 401, errorPayload(401, 'Unauthorized', 'Sign-in is required.'));
         if (req.method === 'GET' || req.method === 'HEAD') {
-          res.writeHead(302, { Location: '/auth/login', 'Cache-Control': 'no-store' });
+          res.writeHead(302, { Location: `${this.config.basePath}auth/login`, 'Cache-Control': 'no-store' });
           return res.end();
         }
         return jsonResponse(res, 401, errorPayload(401, 'Unauthorized', 'Sign-in is required.'));
       }
-      if (apiMatch) return await this.apiController.handle(req, res, apiMatch[1], url);
-      await this.staticController.handle(req, res, url.pathname);
+      if (apiMatch) return await this.apiController.handle(req, res, apiMatch[1], routeUrl);
+      await this.staticController.handle(req, res, routeUrl.pathname);
     } catch (error) {
       console.error(`Request handling failed: ${error.message}`);
       if (!res.headersSent) jsonResponse(res, 500, { success: false, status_code: 500, message: 'Internal Server Error' });
@@ -36,9 +44,19 @@ export class AppServer {
     }
   }
 
+  createApplicationUrl(url) {
+    const { basePath } = this.config;
+    if (basePath === '/') return url;
+    if (!url.pathname.startsWith(basePath)) return null;
+
+    const routeUrl = new URL(url);
+    routeUrl.pathname = `/${url.pathname.slice(basePath.length)}`;
+    return routeUrl;
+  }
+
   listen() {
-    this.server.listen(this.config.port, '127.0.0.1', () => {
-      console.log(`RFID client demo listening on http://127.0.0.1:${this.config.port}`);
+    this.server.listen(this.config.port, this.config.host, () => {
+      console.log(`RFID client demo listening on http://${this.config.host}:${this.config.port}`);
     });
     return this.server;
   }

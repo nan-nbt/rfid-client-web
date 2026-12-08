@@ -8,7 +8,7 @@
 4. **Respect upstream contracts.** Follow `docs/rfidapi.md` for RFID endpoint methods and parameters. Treat connect and write operations as state-changing; do not replay them after ambiguous network failures without an upstream idempotency guarantee.
 5. **Keep transport secure.** Preserve normal TLS verification. Never disable certificate checks to work around connectivity problems.
 6. **Document the system.** Keep the feature spec and as-built plan aligned with behavior. Record implementation tasks in the feature's `tasks.md` and keep status current.
-7. **Prefer maintainable changes.** Use focused ES modules and classes with clear responsibilities. Prefer Node.js built-ins unless an external dependency has a documented need.
+7. **Prefer maintainable changes.** Use focused Vue components and composables with clear responsibilities. Keep the backend on Node.js built-ins unless an external dependency has a documented need.
 
 ## Spec Kit workflow
 

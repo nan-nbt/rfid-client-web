@@ -29,7 +29,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 }
 [hidden] { display: none !important; }
 
-.app-layout { display: flex; min-height: 100vh; }
+.app-layout { display: flex; height: 100vh; height: 100dvh; min-height: 0; }
 .app-layout.sidebar-hidden .sidebar { display: none; }
 .sidebar {
   position: sticky;
@@ -38,7 +38,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   flex: 0 0 248px;
   flex-direction: column;
   width: 248px;
-  height: 100vh;
+  height: 100%;
   padding: 20px 14px 14px;
   overflow-y: auto;
   background: var(--card);
@@ -84,8 +84,8 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .sidebar-status-dot { background: #25a36f; box-shadow: 0 0 0 3px #e0f5eb; }
 .sidebar-version { margin-left: auto; padding: 3px 6px; border: 1px solid #e5e9ef; border-radius: 5px; background: #f8f9fb; color: #687586; font-size: 9px; font-weight: 650; letter-spacing: .2px; }
 
-.shell { flex: 1; min-width: 0; width: 100%; margin: 0; padding: 0; }
-.main-content-card { display: flex; min-height: 100vh; flex-direction: column; overflow: visible; background: var(--card); }
+.shell { height: 100%; min-height: 0; flex: 1; min-width: 0; width: 100%; margin: 0; padding: 0; }
+.main-content-card { display: flex; height: 100%; min-height: 0; flex-direction: column; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; background: var(--card); }
 .main-card-header {
   position: sticky;
   z-index: 20;
@@ -169,6 +169,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .connection-state { display: flex; align-items: center; gap: 8px; padding: 7px 11px; border: 1px solid var(--line); border-radius: 999px; background: var(--card); color: #657386; font-size: 11px; }
 .connection-state[data-state="connected"] .state-dot { background: #20a16d; box-shadow: 0 0 0 3px #e1f5eb; }
 .connection-state[data-state="connecting"] .state-dot { background: #dc9a26; box-shadow: 0 0 0 3px #fbf0dc; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 
 .menu-page { padding: 12px; }
 .menu-empty { display: grid; min-height: 190px; margin: 12px; place-items: center; border: 1px dashed var(--line-strong); border-radius: 12px; background: var(--surface); text-align: center; }
@@ -288,7 +289,7 @@ footer span { padding: 0 4px; color: #c1c8ce; }
 
 @media (max-width: 900px) {
   .app-layout { flex-direction: column; }
-  .sidebar { position: static; width: 100%; height: auto; flex: none; gap: 10px; padding: 10px 14px; border-right: 0; border-bottom: 1px solid var(--line); }
+  .sidebar { position: static; width: 100%; height: auto; max-height: 38%; flex: none; gap: 10px; padding: 10px 14px; border-right: 0; border-bottom: 1px solid var(--line); }
   .sidebar-brand { padding: 0; }
   .sidebar-logo { width: 32px; height: 32px; }
   .sidebar-nav { display: grid; grid-template-columns: minmax(145px, .65fr) minmax(0, 1.35fr); align-items: start; gap: 12px; }
@@ -296,7 +297,8 @@ footer span { padding: 0 4px; color: #c1c8ce; }
   .sidebar-section-title { grid-column: 1 / -1; margin: 0 0 3px 3px; }
   .sidebar-link { min-width: 0; }
   .sidebar-footer { display: none; }
-  .main-content-card { min-height: calc(100vh - 80px); }
+  .shell { height: auto; flex: 1; min-height: 0; }
+  .main-content-card { height: 100%; }
 }
 
 @media (max-width: 680px) {
