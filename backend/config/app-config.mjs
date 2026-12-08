@@ -27,7 +27,15 @@ export class AppConfig {
       clientSecret: process.env.IAM_CLIENT_SECRET,
       grantType: process.env.IAM_GRANT_TYPE || 'client_credentials',
       scope: process.env.IAM_SCOPE || 'email profile',
-      port: Number(process.env.PORT || 8080)
+      port: Number(process.env.PORT || 8080),
+      oidcIssuer: process.env.OIDC_ISSUER,
+      oidcClientId: process.env.OIDC_CLIENT_ID,
+      oidcRedirectUri: process.env.OIDC_REDIRECT_URI,
+      oidcUserInfoEndpoint: process.env.OIDC_USERINFO_ENDPOINT,
+      oidcScopes: process.env.OIDC_SCOPES || 'openid profile email',
+      oidcSessionTtlSeconds: Number(process.env.OIDC_SESSION_TTL_SECONDS || 28800),
+      oidcCookieName: process.env.OIDC_COOKIE_NAME || 'rfid_session',
+      oidcCookieSecure: process.env.OIDC_COOKIE_SECURE === 'true'
     });
     config.validate();
     config.apiBase = config.apiBase.replace(/\/$/, '');
@@ -37,8 +45,27 @@ export class AppConfig {
   constructor(values) { Object.assign(this, values); }
 
   validate() {
-    const required = ['apiBase', 'tokenUrl', 'clientId', 'clientSecret'];
+    const required = ['apiBase', 'tokenUrl', 'clientId', 'clientSecret', 'oidcIssuer', 'oidcClientId', 'oidcRedirectUri'];
     const missing = required.filter((key) => !this[key]);
     if (missing.length) throw new Error(`Missing server configuration: ${missing.join(', ')}. Copy .env.example to .env and configure it.`);
+    let issuer;
+    let redirectUri;
+    try { issuer = new URL(this.oidcIssuer); redirectUri = new URL(this.oidcRedirectUri); }
+    catch { throw new Error('OIDC_ISSUER and OIDC_REDIRECT_URI must be valid absolute URLs.'); }
+    if (issuer.protocol !== 'https:') throw new Error('OIDC_ISSUER must use HTTPS.');
+    if (this.oidcUserInfoEndpoint) {
+      let userInfoEndpoint;
+      try { userInfoEndpoint = new URL(this.oidcUserInfoEndpoint); }
+      catch { throw new Error('OIDC_USERINFO_ENDPOINT must be a valid absolute URL.'); }
+      if (userInfoEndpoint.protocol !== 'https:') throw new Error('OIDC_USERINFO_ENDPOINT must use HTTPS.');
+    }
+    if (!['http:', 'https:'].includes(redirectUri.protocol) || redirectUri.search || redirectUri.hash || redirectUri.pathname !== '/') {
+      throw new Error('OIDC_REDIRECT_URI must be an HTTP(S) root URL without a query or fragment.');
+    }
+    if (!this.oidcScopes.split(/\s+/).includes('openid')) throw new Error('OIDC_SCOPES must include openid.');
+    if (!Number.isInteger(this.oidcSessionTtlSeconds) || this.oidcSessionTtlSeconds < 60 || this.oidcSessionTtlSeconds > 86400) {
+      throw new Error('OIDC_SESSION_TTL_SECONDS must be from 60 to 86400.');
+    }
+    if (!/^[A-Za-z0-9_-]+$/.test(this.oidcCookieName)) throw new Error('OIDC_COOKIE_NAME contains unsupported characters.');
   }
 }

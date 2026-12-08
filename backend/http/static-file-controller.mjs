@@ -26,7 +26,7 @@ export class StaticFileController {
     }
     try {
       const content = await readFile(resolve(this.frontendRoot, asset[0]));
-      res.writeHead(200, { 'Content-Type': asset[1], 'Cache-Control': 'no-cache', 'X-Content-Type-Options': 'nosniff' });
+      res.writeHead(200, { 'Content-Type': asset[1], 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff' });
       res.end(req.method === 'HEAD' ? undefined : content);
     } catch {
       res.writeHead(500, { 'Content-Type': 'text/plain; charset=utf-8' });

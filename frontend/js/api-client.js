@@ -24,6 +24,7 @@ export class ApiClient {
     const ok = response.ok && body && body.success !== false;
     const message = body?.error?.message || body?.message || response.statusText || 'Request failed';
     this.activityLog.add(`${method} ${endpoint}`, `${response.status} · ${message}`, `${ms} ms`, ok);
+    if (response.status === 401) window.location.assign('/auth/login');
     if (!ok) throw new Error(`${response.status}: ${message}`);
     return body;
   }

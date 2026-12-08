@@ -8,6 +8,9 @@ class RfidClientApp {
   const elements = {
     readerIp: $('readerIp'), readerPort: $('readerPort'), connectionForm: $('connectionForm'),
     connectButton: $('connectButton'), disconnectButton: $('disconnectButton'), connectionState: $('connectionState'), connectionLabel: $('connectionLabel'), sessionId: $('sessionId'),
+    authenticatedUser: $('authenticatedUser'),
+    userMenuButton: $('userMenuButton'), userMenuPanel: $('userMenuPanel'),
+    openProfileButton: $('openProfileButton'), profileDialog: $('profileDialog'), profileCloseButton: $('profileCloseButton'), profileDetails: $('profileDetails'),
     automaticTab: $('automaticTab'), manualTab: $('manualTab'), automaticPanel: $('automaticPanel'), manualPanel: $('manualPanel'),
     menuTabs: $('menuTabs'), noMenuOpen: $('noMenuOpen'), sidebarToggle: $('sidebarToggle'),
     autoButton: $('autoButton'), restartButton: $('restartButton'), tagCount: $('tagCount'), scanCaption: $('scanCaption'), modeIndicator: document.querySelector('.mode-indicator'),
@@ -21,6 +24,71 @@ class RfidClientApp {
   const menuTabs = new MenuTabs({ tabsElement: elements.menuTabs, emptyElement: elements.noMenuOpen, sidebarToggle: elements.sidebarToggle });
   const request = (...args) => apiClient.request(...args);
   const log = (...args) => activityLog.add(...args);
+
+  const profilePromise = fetch('/auth/me', { headers: { Accept: 'application/json' } })
+    .then((response) => response.ok ? response.json() : null)
+    .then((result) => {
+      if (result?.user?.name) elements.authenticatedUser.textContent = result.user.name;
+      return result?.profile && typeof result.profile === 'object' ? result.profile : null;
+    })
+    .catch(() => null);
+
+  function closeUserMenu(returnFocus = false) {
+    elements.userMenuPanel.hidden = true;
+    elements.userMenuButton.setAttribute('aria-expanded', 'false');
+    if (returnFocus) elements.userMenuButton.focus();
+  }
+
+  elements.userMenuButton.addEventListener('click', () => {
+    const open = elements.userMenuPanel.hidden;
+    elements.userMenuPanel.hidden = !open;
+    elements.userMenuButton.setAttribute('aria-expanded', String(open));
+  });
+  function renderProfile(profile) {
+    elements.profileDetails.replaceChildren();
+    const claims = new Map(Object.entries(profile && typeof profile === 'object' ? profile : {})
+      .map(([key, value]) => [key.toLowerCase().replace(/[\s_-]/g, ''), value]));
+    const fields = [
+      ['PCCUID', 'pccuid'],
+      ['Username', 'uid'],
+      ['Fullname', 'name'],
+      ['Email', 'email'],
+      ['Employee Type', 'employeetype']
+    ];
+    for (const [labelText, key] of fields) {
+      const row = document.createElement('div');
+      row.className = 'profile-item';
+      const label = document.createElement('div');
+      label.className = 'profile-label';
+      label.textContent = labelText;
+      const content = document.createElement('div');
+      content.className = 'profile-value';
+      const value = claims.get(key);
+      content.textContent = value === undefined || value === null || value === ''
+        ? 'Not provided by IAM'
+        : typeof value === 'string' ? value : JSON.stringify(value, null, 2);
+      content.title = content.textContent;
+      row.append(label, content);
+      elements.profileDetails.appendChild(row);
+    }
+  }
+
+  elements.openProfileButton.addEventListener('click', async () => {
+    closeUserMenu();
+    const profile = await profilePromise;
+    renderProfile(profile);
+    elements.profileDialog.showModal();
+  });
+  elements.profileCloseButton.addEventListener('click', () => elements.profileDialog.close());
+  elements.profileDialog.addEventListener('click', (event) => {
+    if (event.target === elements.profileDialog) elements.profileDialog.close();
+  });
+  document.addEventListener('click', (event) => {
+    if (!event.target.closest('.user-menu')) closeUserMenu();
+  });
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && !elements.userMenuPanel.hidden) closeUserMenu(true);
+  });
 
   function updateControls(connecting = false) {
     const connected = Boolean(state.connectionId);

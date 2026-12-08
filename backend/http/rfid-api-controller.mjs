@@ -4,6 +4,8 @@ export class RfidApiController {
   constructor(client) { this.client = client; }
 
   isSameOrigin(req) {
+    const fetchSite = req.headers['sec-fetch-site'];
+    if (fetchSite && fetchSite !== 'same-origin') return false;
     if (!req.headers.origin) return true;
     try { return new URL(req.headers.origin).host === req.headers.host; }
     catch { return false; }
