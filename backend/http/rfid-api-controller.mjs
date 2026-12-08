@@ -20,7 +20,7 @@ export class RfidApiController {
       const { status, payload } = await this.client.request(operation, requestUrl.search);
       jsonResponse(res, status, payload);
     } catch (error) {
-      jsonResponse(res, 502, errorPayload(502, 'Bad Gateway', `Authentication or RFID API request failed: ${error.message}`));
+      jsonResponse(res, 502, errorPayload(502, 'Bad Gateway', error.message));
     }
   }
 }

@@ -1,6 +1,6 @@
 # RFID Reader Client Demo
 
-A browser UI and local server for the RFID API documented in [`docs/rfidapi.md`](docs/rfidapi.md).
+A browser UI and local server for the RFID API documented in [`docs/rfidapi.md`](docs/rfidapi.md). Its Spec Kit baseline lives in [`specs/001-client-demo-app/`](specs/001-client-demo-app/spec.md), with project principles in [`.specify/memory/constitution.md`](.specify/memory/constitution.md).
 
 ## Project structure
 
@@ -13,8 +13,12 @@ backend/
 frontend/
   index.html    Application page
   styles.css    Application styles
-  js/           Browser controller and reusable UI/API classes
+  js/           Browser app and focused UI/API modules
 start.mjs       Local launcher (loads the configured CA chain)
+AGENTS.md       Repository contribution and maintenance rules
+.specify/       Project constitution
+docs/           RFID API contract
+specs/          Feature specs, plans, and task lists
 ```
 
 ## Start
@@ -38,3 +42,5 @@ The server caches IAM access tokens in memory until shortly before expiry. Keycl
 `npm start` loads the TWCA CA chain from `certs/twca-ca-chain.pem` for Node's HTTPS requests. The bundle contains the issuer chain validated by Windows and excludes the server certificate. This keeps normal TLS certificate validation enabled. If the server certificate issuer changes, replace the bundle with the new trusted CA chain.
 
 Automatic mode repeatedly reads inventory, selects each eligible tag by its TID, and writes the 24-zero EPC. It counts each successful API write for a distinct TID+EPC record once per run; records with missing TIDs and EPCs already set to zero are skipped. It clears the mask once after processing a scan batch. Manual mode supports inventory, tag masks, and writing one EPC per request. Batch writing is not available in the documented API.
+
+See [`AGENTS.md`](AGENTS.md) for repository-specific coding instructions.

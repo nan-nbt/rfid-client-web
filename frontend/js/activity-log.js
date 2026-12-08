@@ -1,3 +1,5 @@
+import { escapeHtml } from './html-utils.js';
+
 export class ActivityLog {
   constructor(listElement, countElement, limit = 150) {
     this.listElement = listElement;
@@ -24,11 +26,7 @@ export class ActivityLog {
     }
     this.listElement.innerHTML = this.entries.map((entry) => {
       const kindClass = entry.success === false ? 'error' : entry.success === true ? 'success' : '';
-      return `<div class="log-entry"><span class="log-time">${this.escape(entry.time)}</span><span class="log-kind ${kindClass}">${this.escape(entry.kind)}</span><span class="log-detail" title="${this.escape(entry.detail)}">${this.escape(entry.detail)}</span><span class="log-duration">${this.escape(String(entry.duration))}</span></div>`;
+      return `<div class="log-entry"><span class="log-time">${escapeHtml(entry.time)}</span><span class="log-kind ${kindClass}">${escapeHtml(entry.kind)}</span><span class="log-detail" title="${escapeHtml(entry.detail)}">${escapeHtml(entry.detail)}</span><span class="log-duration">${escapeHtml(String(entry.duration))}</span></div>`;
     }).join('');
-  }
-
-  escape(value) {
-    return String(value).replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
   }
 }

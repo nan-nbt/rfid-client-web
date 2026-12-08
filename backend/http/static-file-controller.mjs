@@ -12,7 +12,10 @@ export class StaticFileController {
       ['/js/app.js', ['js/app.js', 'text/javascript; charset=utf-8']],
       ['/js/api-client.js', ['js/api-client.js', 'text/javascript; charset=utf-8']],
       ['/js/activity-log.js', ['js/activity-log.js', 'text/javascript; charset=utf-8']],
+      ['/js/html-utils.js', ['js/html-utils.js', 'text/javascript; charset=utf-8']],
       ['/js/menu-tabs.js', ['js/menu-tabs.js', 'text/javascript; charset=utf-8']],
+      ['/js/profile-menu.js', ['js/profile-menu.js', 'text/javascript; charset=utf-8']],
+      ['/js/theme-manager.js', ['js/theme-manager.js', 'text/javascript; charset=utf-8']],
       ['/favicon.ico', ['favicon.ico', 'image/x-icon']]
     ]);
   }

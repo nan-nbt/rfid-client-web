@@ -1,5 +1,7 @@
+import { describeRequestError, requestWithFreshConnection } from './fresh-http-request.mjs';
+
 export class AccessTokenProvider {
-  constructor(config, fetchImpl = fetch) {
+  constructor(config, fetchImpl = requestWithFreshConnection) {
     this.config = config;
     this.fetch = fetchImpl;
     this.token = '';
@@ -22,14 +24,20 @@ export class AccessTokenProvider {
       client_secret: this.config.clientSecret,
       scope: this.config.scope
     });
-    const response = await this.fetch(this.config.tokenUrl, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded', Accept: 'application/json' },
-      body: form
-    });
+    let response;
+    try {
+      response = await this.fetch(this.config.tokenUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded', Accept: 'application/json' },
+        body: form
+      });
+    } catch (error) {
+      throw new Error(`IAM service-account token request failed: ${describeRequestError(error)}`, { cause: error });
+    }
     const result = await response.json().catch(() => ({}));
     if (!response.ok || !result.access_token) {
-      throw new Error(String(result.error_description || result.error || `IAM returned HTTP ${response.status}`));
+      const reason = result.error_description || result.error || `IAM returned HTTP ${response.status}`;
+      throw new Error(`IAM service-account token request rejected: ${reason}`);
     }
     this.token = result.access_token;
     this.expiresAt = Date.now() + Math.max(30, Number(result.expires_in || 300)) * 1000;

@@ -1,6 +1,9 @@
 import { ActivityLog } from './activity-log.js';
 import { ApiClient } from './api-client.js';
+import { escapeHtml } from './html-utils.js';
 import { MenuTabs } from './menu-tabs.js';
+import { ProfileMenu } from './profile-menu.js';
+import { ThemeManager } from './theme-manager.js';
 
 class RfidClientApp {
   constructor() {
@@ -24,101 +27,10 @@ class RfidClientApp {
   const activityLog = new ActivityLog(elements.logList, elements.logCount);
   const apiClient = new ApiClient('/api/uhf/', activityLog);
   const menuTabs = new MenuTabs({ tabsElement: elements.menuTabs, emptyElement: elements.noMenuOpen, sidebarToggle: elements.sidebarToggle });
+  const profileMenu = new ProfileMenu(elements);
+  const themeManager = new ThemeManager(elements.themeSelect);
   const request = (...args) => apiClient.request(...args);
   const log = (...args) => activityLog.add(...args);
-
-  const themePreferenceKey = 'rfid-client-theme';
-  const systemTheme = window.matchMedia('(prefers-color-scheme: dark)');
-  let selectedTheme = 'system';
-
-  function applyTheme(theme, persist = false) {
-    selectedTheme = ['system', 'light', 'dark'].includes(theme) ? theme : 'system';
-    const resolvedTheme = selectedTheme === 'system' ? (systemTheme.matches ? 'dark' : 'light') : selectedTheme;
-    document.documentElement.dataset.theme = selectedTheme;
-    document.documentElement.dataset.resolvedTheme = resolvedTheme;
-    document.documentElement.style.colorScheme = resolvedTheme;
-    const themeColor = document.querySelector('meta[name="theme-color"]');
-    if (themeColor) themeColor.content = resolvedTheme === 'dark' ? '#111923' : '#f5f6f8';
-    elements.themeSelect.value = selectedTheme;
-    if (persist) {
-      try { localStorage.setItem(themePreferenceKey, selectedTheme); }
-      catch { /* Theme still applies for the current page when storage is unavailable. */ }
-    }
-  }
-
-  let savedTheme = 'system';
-  try { savedTheme = localStorage.getItem(themePreferenceKey) || 'system'; }
-  catch { /* Use the system preference when storage is unavailable. */ }
-  applyTheme(savedTheme);
-  elements.themeSelect.addEventListener('change', () => applyTheme(elements.themeSelect.value, true));
-  systemTheme.addEventListener('change', () => {
-    if (selectedTheme === 'system') applyTheme('system');
-  });
-
-  const profilePromise = fetch('/auth/me', { headers: { Accept: 'application/json' } })
-    .then((response) => response.ok ? response.json() : null)
-    .then((result) => {
-      if (result?.user?.name) elements.authenticatedUser.textContent = result.user.name;
-      return result?.profile && typeof result.profile === 'object' ? result.profile : null;
-    })
-    .catch(() => null);
-
-  function closeUserMenu(returnFocus = false) {
-    elements.userMenuPanel.hidden = true;
-    elements.userMenuButton.setAttribute('aria-expanded', 'false');
-    if (returnFocus) elements.userMenuButton.focus();
-  }
-
-  elements.userMenuButton.addEventListener('click', () => {
-    const open = elements.userMenuPanel.hidden;
-    elements.userMenuPanel.hidden = !open;
-    elements.userMenuButton.setAttribute('aria-expanded', String(open));
-  });
-  function renderProfile(profile) {
-    elements.profileDetails.replaceChildren();
-    const claims = new Map(Object.entries(profile && typeof profile === 'object' ? profile : {})
-      .map(([key, value]) => [key.toLowerCase().replace(/[\s_-]/g, ''), value]));
-    const fields = [
-      ['PCCUID', 'pccuid'],
-      ['Username', 'uid'],
-      ['Fullname', 'name'],
-      ['Email', 'email'],
-      ['Employee Type', 'employeetype']
-    ];
-    for (const [labelText, key] of fields) {
-      const row = document.createElement('div');
-      row.className = 'profile-item';
-      const label = document.createElement('div');
-      label.className = 'profile-label';
-      label.textContent = labelText;
-      const content = document.createElement('div');
-      content.className = 'profile-value';
-      const value = claims.get(key);
-      content.textContent = value === undefined || value === null || value === ''
-        ? 'Not provided by IAM'
-        : typeof value === 'string' ? value : JSON.stringify(value, null, 2);
-      content.title = content.textContent;
-      row.append(label, content);
-      elements.profileDetails.appendChild(row);
-    }
-  }
-
-  elements.openProfileButton.addEventListener('click', async () => {
-    closeUserMenu();
-    const profile = await profilePromise;
-    renderProfile(profile);
-    elements.profileDialog.showModal();
-  });
-  elements.profileCloseButton.addEventListener('click', () => elements.profileDialog.close());
-  elements.profileDialog.addEventListener('click', (event) => {
-    if (event.target === elements.profileDialog) elements.profileDialog.close();
-  });
-  document.addEventListener('click', (event) => {
-    if (!event.target.closest('.user-menu')) closeUserMenu();
-  });
-  document.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape' && !elements.userMenuPanel.hidden) closeUserMenu(true);
-  });
 
   function updateControls(connecting = false) {
     const connected = Boolean(state.connectionId);
@@ -136,10 +48,6 @@ class RfidClientApp {
     elements.connectionLabel.textContent = connecting ? 'Connecting…' : connected ? 'Connected' : 'Disconnected';
     elements.sessionId.textContent = connected ? `Session ${state.connectionId}` : 'App authentication · no active session';
     updateControls(connecting);
-  }
-
-  function escapeHtml(value) {
-    return String(value).replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
   }
 
   function showError(error) {
@@ -336,6 +244,8 @@ class RfidClientApp {
     } catch (error) { showError(error); }
   });
 
+  themeManager.initialize();
+  profileMenu.initialize();
   menuTabs.initialize();
   elements.sidebarToggle.addEventListener('click', () => {
     const hidden = document.querySelector('.app-layout').classList.toggle('sidebar-hidden');
