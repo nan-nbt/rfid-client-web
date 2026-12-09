@@ -7,7 +7,7 @@
 - Node.js 22.12+ ECMAScript modules; backend uses built-ins and the Vue client is bundled as static assets.
 - Vue 3 single-file components and Vite provide the reactive frontend and production build.
 - `start.mjs` launches `backend/server.mjs` and supplies the configured local CA bundle to Node TLS.
-- `Dockerfile` builds the Vue bundle in a Node 26 stage and packages the backend into a non-root runtime image. `compose.yaml` injects runtime environment settings, mounts the CA bundle read-only, and publishes the app only on host loopback for Nginx.
+- `Dockerfile` builds the Vue bundle in a Node 24 stage and packages the backend into a non-root runtime image. `compose.yaml` injects runtime environment settings, mounts the CA bundle read-only, and publishes the app only on host loopback for Nginx.
 - `backend/server.mjs` composes configuration, authentication and RFID services, HTTP controllers, and the HTTP server. `HOST` defaults to loopback and is set to `0.0.0.0` only inside the container; Compose publishes its port on host loopback.
 - `APP_BASE_PATH` scopes backend routes, auth cookies, and the OIDC callback. Vite uses the same path as its asset and browser API base when building the Docker image.
 - `backend/config/` loads and validates environment settings.

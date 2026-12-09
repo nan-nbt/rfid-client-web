@@ -1,6 +1,6 @@
 # Docker Deployment Plan
 
-**Status:** Initial image and loopback route were verified. Subpath support is implemented locally and awaits transfer, rebuild, and reverse-proxy validation on the Ubuntu VM.
+**Status:** Deployed and verified on Ubuntu 22.04 (`https://pccwmspciap-lab.pouchen.com/client-demo/`) behind host Nginx, with sign-in, logout, and re-login confirmed.
 
 ## Architecture
 
@@ -16,5 +16,5 @@
 
 ## Delivery and validation
 
-- `docs/deploy-docker.md` describes the build, runtime environment, CA mount, Nginx proxy, Keycloak redirect update, and operational commands.
-- The initial image built successfully on the Linux VM using the internal Node image mirror and an NPM `.npmrc` BuildKit secret. The initial container returned the expected root-path login redirect. The current source adds `/client-demo/` support and needs to be transferred and rebuilt before adding the reverse-proxy route.
+- `docs/deploy-docker.md` and `docs/deploy-docker.pdf` describe the initial build, runtime environment, 4-certificate TWCA CA mount, Nginx proxy, Keycloak redirect settings, future update/redeploy workflow, rollback, and troubleshooting.
+- The deployment is verified on Ubuntu 22.04 behind host Nginx at `https://pccwmspciap-lab.pouchen.com/client-demo/`, with container-to-Keycloak/RFID API TLS checks, sign-in, logout, and re-login confirmed.

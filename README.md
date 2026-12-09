@@ -54,4 +54,4 @@ Automatic mode repeatedly reads inventory, selects each eligible tag by its TID,
 
 See [`AGENTS.md`](AGENTS.md) for repository-specific coding instructions.
 
-For a Linux VM deployment using Docker Compose and host Nginx, follow [`docs/deploy-docker.md`](docs/deploy-docker.md).
+For a Linux VM deployment and future update procedure using Docker Compose and host Nginx, follow [`docs/deploy-docker.md`](docs/deploy-docker.md) or [`docs/deploy-docker.pdf`](docs/deploy-docker.pdf).
