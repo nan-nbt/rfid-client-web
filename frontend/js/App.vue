@@ -29,7 +29,7 @@ const gateReading = ref(false);
 const readerSettingsOpen = ref(false);
 const readerSessionControl = ref(null);
 const readerSessionTrigger = ref(null);
-const sidebarHidden = ref(false);
+const sidebarHidden = ref(true);
 const menuTabs = ref(null);
 const sidebarToggle = ref(null);
 const massBatchPageRef = ref(null);
@@ -44,6 +44,11 @@ const openedPages = computed(() => openPageIds.value
 const renderedPages = computed(() => visitedPageIds.value
   .map((id) => pages.find((page) => page.id === id))
   .filter(Boolean));
+const readerConnectionLabel = computed(() => ({
+  connected: 'Connected',
+  connecting: 'Connecting...',
+  disconnecting: 'Disconnecting...'
+}[connectionStatus.value] || 'Disconnected'));
 
 watch(activePageId, (id) => {
   document.title = pages.find((page) => page.id === id)?.title || 'Client Demo';
@@ -165,11 +170,11 @@ async function prepareReaderDisconnect() {
           </div>
 
           <div ref="readerSessionControl" class="reader-session-header-control">
-            <button ref="readerSessionTrigger" class="reader-session-trigger" type="button" :aria-expanded="String(readerSettingsOpen)" aria-controls="readerSessionPopover" :aria-label="`Reader connection settings, ${connectionStatus}`" @click="readerSettingsOpen = !readerSettingsOpen">
-              <span class="reader-session-trigger-dot" :data-state="connectionStatus" aria-hidden="true"></span>
-              <span>Reader connection</span>
+            <button ref="readerSessionTrigger" class="reader-session-trigger" type="button" :aria-expanded="String(readerSettingsOpen)" aria-controls="readerSessionPopover" :aria-label="`Reader connection settings, ${readerConnectionLabel}`" @click="readerSettingsOpen = !readerSettingsOpen">
+              <span>Configurations</span>
               <span class="reader-session-trigger-caret" aria-hidden="true">{{ readerSettingsOpen ? '▴' : '▾' }}</span>
             </button>
+            <Transition name="header-popover">
             <div id="readerSessionPopover" v-show="readerSettingsOpen" class="reader-session-popover">
               <ReaderSession
                 v-model:connection-id="connectionId"
@@ -184,8 +189,9 @@ async function prepareReaderDisconnect() {
               />
               <ActivityLog :entries="readerEntries" @clear="clearReaderLog" />
             </div>
+            </Transition>
           </div>
-          <UserMenu />
+          <UserMenu :reader-connection-status="connectionStatus" :reader-connection-label="readerConnectionLabel" />
         </header>
 
         <section v-if="!activePageId" class="menu-empty app-overview" aria-live="polite">

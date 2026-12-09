@@ -9,6 +9,11 @@ const PROFILE_FIELDS = [
   ['Employee Type', 'employeetype']
 ];
 
+defineProps({
+  readerConnectionStatus: { type: String, default: 'disconnected' },
+  readerConnectionLabel: { type: String, default: 'Disconnected' }
+});
+
 const userName = ref('Signed in');
 const profile = ref(null);
 const menuOpen = ref(false);
@@ -113,6 +118,10 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="user-session">
+    <span class="global-reader-status" role="status" aria-live="polite">
+      <span class="global-reader-status-dot" :data-state="readerConnectionStatus" aria-hidden="true"></span>
+      <span>{{ readerConnectionLabel }}</span>
+    </span>
     <div class="user-menu">
       <button
         ref="trigger"
@@ -125,6 +134,7 @@ onBeforeUnmount(() => {
         <span class="user-menu-name">{{ userName }}</span>
         <span class="user-menu-caret" aria-hidden="true">▾</span>
       </button>
+      <Transition name="header-popover">
       <div v-if="menuOpen" id="userMenuPanel" class="user-menu-panel">
         <button class="user-menu-item" type="button" aria-haspopup="dialog" @click="openProfile">
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5.5 20c.6-3.5 2.8-5.3 6.5-5.3s5.9 1.8 6.5 5.3"/></svg>
@@ -148,6 +158,7 @@ onBeforeUnmount(() => {
           </button>
         </form>
       </div>
+      </Transition>
     </div>
   </div>
 

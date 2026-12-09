@@ -83,6 +83,7 @@ async function connectReader(event) {
 
 async function disconnectReader() {
   if (!props.connectionId || connecting.value || busy.value) return;
+  emit('update:connectionState', 'disconnecting');
   emit('disconnecting');
   busy.value = true;
   emit('operation-change', true);
@@ -95,6 +96,7 @@ async function disconnectReader() {
     powerStatus.value = 'Connect a reader to change RF power.';
     emit('log', 'INFO', 'Reader disconnected.');
   } catch (error) {
+    emit('update:connectionState', 'connected');
     emit('log', 'CLIENT', error.message, false);
   } finally {
     busy.value = false;
