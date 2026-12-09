@@ -18,6 +18,27 @@ This guide covers deploying and updating the RFID Reader Client Demo on an Ubunt
 - **Single-process state limitations:**
   - App sessions, OIDC login transactions, and the RFID service-account access token cache are stored in process memory. Restarting or recreating the container clears active sessions and token caches. Do not scale horizontally without shared session storage and reader-session concurrency coordination.
 
+### WSL 2 development workstation
+
+Use this workflow when developing or packaging the application from Ubuntu on WSL 2. Keep the repository in the WSL Linux filesystem (for example, `~/src/client-demo`) rather than under `/mnt/c`; this avoids slower file access and Linux permission differences.
+
+- Install Node.js `22.12` or newer and npm in the WSL distribution. Use Docker Desktop with WSL integration, or a Docker Engine available inside WSL, when building the deployment image.
+- Copy `.env.example` to `.env`, add the required local settings, and provide the authorized private `.npmrc` and trusted CA chain at `certs/twca-ca-chain.pem`. These files are ignored by Git and excluded from deployment archives. Keep `.env` and `.npmrc` permissions restricted (`chmod 600`).
+- Install dependencies and build the frontend:
+
+  ```sh
+  cd ~/src/client-demo
+  test -f .env || cp .env.example .env
+  mkdir -p certs
+  chmod 600 .env .npmrc
+  # Place the trusted chain at certs/twca-ca-chain.pem before starting the server.
+  npm ci
+  npm run build
+  ```
+
+- Start the app with `npm start`. For frontend changes, run `npm run dev:build` in a second WSL terminal; it rebuilds `frontend/dist/` on changes. Open `http://127.0.0.1:8080` in the Windows browser. WSL 2 localhost forwarding should make the service available there; keep the local OIDC redirect URI set to the same address.
+- To package source for a VM from WSL, use the Linux `tar` alternatives in Section 3.2 and Section 4, Step 2. Transfer the resulting archive with `scp` or another approved file-transfer method. Do not include `.env`, `.npmrc`, `certs/`, `node_modules/`, `frontend/dist/`, or private keys/certificates.
+
 ---
 
 ## 2. Target Server Prerequisites
@@ -59,7 +80,7 @@ Set-Location D:\PCAG\pcggit\client-demo
 tar.exe -czf "$env:TEMP\client-demo-docker.tar.gz" `
   --exclude=.git `
   --exclude=.env `
-  --exclude='.env.*' `
+  --exclude=.env.local `
   --exclude=.npmrc `
   --exclude=node_modules `
   --exclude=frontend/dist `
@@ -70,7 +91,16 @@ tar.exe -czf "$env:TEMP\client-demo-docker.tar.gz" `
   .
 ```
 
-Verify `.env.example`, `Dockerfile`, `compose.yaml`, and `package-lock.json` are in the archive, transfer it to `/tmp/client-demo-docker.tar.gz` on the VM, and extract it with standard ownership and permissions:
+From WSL 2, create the same archive with GNU `tar`:
+
+```sh
+cd ~/src/client-demo
+tar -czf /tmp/client-demo-docker.tar.gz --exclude=.git --exclude=.env --exclude=.env.local --exclude=.npmrc --exclude=node_modules --exclude=frontend/dist --exclude=certs --exclude='*.crt' --exclude='*.key' --exclude='*.pem' .
+# Replace this login and host with the deployment VM's SSH address.
+scp /tmp/client-demo-docker.tar.gz user@vm-host:/tmp/
+```
+
+Verify `.env.example`, `Dockerfile`, `compose.yaml`, and `package-lock.json` are in the archive. If it has not already been transferred, copy it to `/tmp/client-demo-docker.tar.gz` on the VM, then extract it with standard ownership and permissions:
 
 ```sh
 tar -tzf /tmp/client-demo-docker.tar.gz | grep -E '(^|/)(Dockerfile|compose.yaml|package-lock.json|\.env.example)$'
@@ -198,7 +228,7 @@ Set-Location D:\PCAG\pcggit\client-demo
 tar.exe -czf "$env:TEMP\client-demo-update.tar.gz" `
   --exclude=.git `
   --exclude=.env `
-  --exclude='.env.*' `
+  --exclude=.env.local `
   --exclude=.npmrc `
   --exclude=node_modules `
   --exclude=frontend/dist `
@@ -209,7 +239,16 @@ tar.exe -czf "$env:TEMP\client-demo-update.tar.gz" `
   .
 ```
 
-Verify the archive does not include `.env`, `.npmrc`, or `certs/`, and confirm `package-lock.json` is up to date if dependencies changed. Transfer the archive to `/tmp/client-demo-update.tar.gz` on the VM.
+From WSL 2, use the same exclusions with GNU `tar`:
+
+```sh
+cd ~/src/client-demo
+tar -czf /tmp/client-demo-update.tar.gz --exclude=.git --exclude=.env --exclude=.env.local --exclude=.npmrc --exclude=node_modules --exclude=frontend/dist --exclude=certs --exclude='*.crt' --exclude='*.key' --exclude='*.pem' .
+# Replace this login and host with the deployment VM's SSH address.
+scp /tmp/client-demo-update.tar.gz user@vm-host:/tmp/
+```
+
+Verify the archive does not include `.env`, `.npmrc`, or `certs/`, and confirm `package-lock.json` is up to date if dependencies changed. If it has not already been transferred, copy it to `/tmp/client-demo-update.tar.gz` on the VM.
 
 ### Step 3 — Extract the update on the VM
 
@@ -233,8 +272,12 @@ stat -c '%a %U:%G %n' /opt/client-demo/.env /opt/client-demo/.npmrc /opt/client-
 Compare `.env.example` with the keys currently present in `.env` (names only):
 
 ```sh
-diff -u <(grep -E '^[A-Z0-9_]+=' /opt/client-demo/.env.example | cut -d= -f1 | sort) \
-        <(grep -E '^[A-Z0-9_]+=' /opt/client-demo/.env | cut -d= -f1 | sort) || true
+example_keys_file=$(mktemp)
+current_keys_file=$(mktemp)
+grep -E '^[A-Z0-9_]+=' /opt/client-demo/.env.example | cut -d= -f1 | sort > "$example_keys_file"
+grep -E '^[A-Z0-9_]+=' /opt/client-demo/.env | cut -d= -f1 | sort > "$current_keys_file"
+diff -u "$example_keys_file" "$current_keys_file" || true
+rm -f "$example_keys_file" "$current_keys_file"
 ```
 
 - If the release added new required environment variables, add them to `/opt/client-demo/.env` and keep mode `600`.
