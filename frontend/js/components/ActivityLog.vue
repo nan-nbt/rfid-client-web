@@ -2,14 +2,18 @@
 defineProps({
   entries: { type: Array, required: true }
 });
+defineEmits(['clear']);
 
 </script>
 
 <template>
   <section class="log-card card" aria-label="Log activity">
     <div class="log-heading">
-      <p class="eyebrow">LOG ACTIVITY</p>
-      <span>{{ entries.length }} {{ entries.length === 1 ? 'entry' : 'entries' }}</span>
+      <p class="eyebrow">ACTIVITY LOG</p>
+      <div class="log-heading-actions">
+        <span>{{ entries.length }} {{ entries.length === 1 ? 'entry' : 'entries' }}</span>
+        <button class="button button-quiet" type="button" :disabled="!entries.length" @click="$emit('clear')">Clear log</button>
+      </div>
     </div>
     <div class="log-list" aria-live="polite">
       <div v-if="!entries.length" class="log-empty">Requests and reader events will appear here.</div>

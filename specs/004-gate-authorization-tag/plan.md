@@ -1,0 +1,32 @@
+# Gate Authorization Tag: As-Built Plan
+
+## Architecture
+
+- `frontend/js/components/ReaderSession.vue` is the shared reader connection and RF power card used by both Main Menu reader workflows. Its optional session storage key restores the Gate Authorization reader ID, address, and port for the current tab; an optional pre-disconnect callback lets the Gate page stop and drain its active scan first.
+- `frontend/js/components/GateAuthorizationPage.vue` composes the shared Reader Session card with authorization switches, read/write mode, inventory polling, table controls, and the activity log.
+- `frontend/js/App.vue` registers the page beneath the Main Menu and composes the feature with the shared API request and activity log functions.
+- The page uses existing same-origin RFID API proxy operations. No backend endpoint or upstream RFID API contract change is required.
+- The page composes the shared `ActivityLog.vue` card and clear-log action; the inventory card has a separate control for clearing its current table rows.
+- `frontend/styles.css` supplies responsive layout and switch styling consistent with the existing application.
+
+## EPC mapping
+
+- Inventory EPCs are accepted when they contain exactly 24 hexadecimal characters.
+- The first 20 hexadecimal characters are displayed as RFID Code and preserved by writes.
+- The four gate switch values are concatenated bottom-to-top in reference order: All Prohibited, Entrance Gate, Development Center, Sample Room.
+- Each bit is `1` for authorized and `0` for unauthorized. Development Center alone therefore yields `0010`.
+
+## Write behavior
+
+- Read Only scans without writes.
+- Written mode writes the selected suffix only when the scanned EPC differs and the same RFID Code/suffix pair has not already been successfully written in this page session.
+- A write error ends polling because the upstream operation may have succeeded despite a lost response. The page does not replay that write automatically.
+- Leaving the page cancels its browser polling timer. Disconnect remains an explicit operator action.
+- Disconnect is enabled during polling, stops new scans, waits for the in-flight request to finish, and then uses the stored connection ID. A failed disconnect retains the ID so the operator can retry.
+
+## Documentation
+
+- `spec.md` records user requirements and acceptance criteria.
+- `tasks.md` tracks the feature implementation and documentation work.
+- The project-level as-built spec is updated with the feature and source map entry.
+- `docs/rfidapi.md` is unchanged because the upstream contract did not change.

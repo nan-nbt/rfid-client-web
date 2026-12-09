@@ -1,6 +1,7 @@
 <script setup>
 import { computed, nextTick, ref, watch } from 'vue';
 import MassBatchPage from './components/MassBatchPage.vue';
+import GateAuthorizationPage from './components/GateAuthorizationPage.vue';
 import SidebarNavigation from './components/SidebarNavigation.vue';
 import UserMenu from './components/UserMenu.vue';
 import { useApiClient } from './composables/use-api-client.js';
@@ -9,14 +10,21 @@ const pages = [
   { id: 'example-1', title: 'Example Menu #1', icon: '1', group: 'configuration' },
   { id: 'example-2', title: 'Example Menu #2', icon: '2', group: 'configuration' },
   { id: 'example-3', title: 'Example Menu #3', icon: '3', group: 'configuration' },
-  { id: 'mass-batch', title: 'Mass Batch Initialize Tag', icon: '', group: 'main' }
+  { id: 'mass-batch', title: 'Mass Batch Initialize Tag', icon: '', group: 'main' },
+  { id: 'gate-authorization', title: 'Gate Authorization Tag', icon: '', group: 'main' }
 ];
 
 const activePageId = ref('');
 const openPageIds = ref([]);
 const visitedPageIds = ref([]);
 const connectionId = ref('');
-const connectionStatus = ref('disconnected');
+const massBatchConnectionState = ref('disconnected');
+const gateConnectionState = ref('disconnected');
+const connectionStatus = computed(() => {
+  if (connectionId.value || massBatchConnectionState.value === 'connected' || gateConnectionState.value === 'connected') return 'connected';
+  if (massBatchConnectionState.value === 'connecting' || gateConnectionState.value === 'connecting') return 'connecting';
+  return 'disconnected';
+});
 const sidebarHidden = ref(false);
 const menuTabs = ref(null);
 const sidebarToggle = ref(null);
@@ -32,10 +40,6 @@ const renderedPages = computed(() => visitedPageIds.value
 watch(activePageId, (id) => {
   document.title = pages.find((page) => page.id === id)?.title || 'Client Demo';
 });
-watch(connectionId, (id) => {
-  connectionStatus.value = id ? 'connected' : 'disconnected';
-});
-
 function openPage(id) {
   if (!pages.some((page) => page.id === id)) return;
   if (!openPageIds.value.includes(id)) openPageIds.value.push(id);
@@ -123,7 +127,7 @@ function toggleSidebar() {
 
           <div class="connection-state" :data-state="connectionStatus">
             <span class="state-dot"></span>
-            <span>{{ connectionStatus === 'connecting' ? 'Connecting…' : connectionId ? 'Connected' : 'Disconnected' }}</span>
+            <span>{{ connectionStatus === 'connecting' ? 'Connecting…' : connectionStatus === 'connected' ? 'Connected' : 'Disconnected' }}</span>
           </div>
           <UserMenu />
         </header>
@@ -157,9 +161,10 @@ function toggleSidebar() {
               :entries="entries"
               :log="log"
               :clear-log="clearLog"
-              @connection-state="connectionStatus = $event"
+              @connection-state="massBatchConnectionState = $event"
             />
           </template>
+          <GateAuthorizationPage v-else-if="page.id === 'gate-authorization'" :active="activePageId === page.id && openPageIds.includes(page.id)" :entries="entries" :request="request" :log="log" :clear-log="clearLog" @connection-state="gateConnectionState = $event" />
           <div v-else class="card placeholder-page-card">
             <p class="eyebrow">PLACEHOLDER PAGE</p>
             <h2>{{ page.title }}</h2>

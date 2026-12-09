@@ -1,11 +1,14 @@
 <script setup>
-import { computed, ref } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 
 const props = defineProps({
   connectionId: { type: String, default: '' },
   request: { type: Function, required: true },
   operationBusy: { type: Boolean, default: false },
-  automaticRunning: { type: Boolean, default: false }
+  automaticRunning: { type: Boolean, default: false },
+  allowDisconnectWhileBusy: { type: Boolean, default: false },
+  sessionStorageKey: { type: String, default: '' },
+  beforeDisconnect: { type: Function, default: null }
 });
 
 const emit = defineEmits(['update:connectionId', 'update:connectionState', 'disconnecting', 'operation-change', 'log']);
@@ -22,7 +25,39 @@ const connectionState = computed(() => connecting.value ? 'connecting' : props.c
 const connectionLabel = computed(() => connecting.value ? 'Connecting…' : props.connectionId ? 'Connected' : 'Disconnected');
 const sessionLabel = computed(() => props.connectionId ? `Session ${props.connectionId}` : 'App authentication · no active session');
 
+function persistSession(connectionId) {
+  if (!props.sessionStorageKey) return;
+  try {
+    if (connectionId) {
+      sessionStorage.setItem(props.sessionStorageKey, JSON.stringify({
+        connectionId,
+        ip: readerIp.value,
+        port: readerPort.value
+      }));
+    } else {
+      sessionStorage.removeItem(props.sessionStorageKey);
+    }
+  } catch {
+    // The live connection remains usable when browser storage is unavailable.
+  }
+}
+
+function restoreSession() {
+  if (!props.sessionStorageKey) return;
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(props.sessionStorageKey) || 'null');
+    if (typeof saved?.connectionId !== 'string' || !saved.connectionId) return;
+    readerIp.value = typeof saved.ip === 'string' ? saved.ip : '';
+    readerPort.value = typeof saved.port === 'string' ? saved.port : '8888';
+    emit('update:connectionId', saved.connectionId);
+    emit('update:connectionState', 'connected');
+  } catch {
+    // Start with a blank connection form if browser storage is unavailable.
+  }
+}
+
 async function connectReader(event) {
+  if (connecting.value || props.connectionId) return;
   if (!event.currentTarget.reportValidity()) return;
   connecting.value = true;
   emit('update:connectionState', 'connecting');
@@ -35,6 +70,7 @@ async function connectReader(event) {
     const connectionId = result?.data?.connection_id || '';
     if (!connectionId) throw new Error('The API response did not include data.connection_id.');
     emit('update:connectionId', connectionId);
+    persistSession(connectionId);
     emit('update:connectionState', 'connected');
     emit('log', 'INFO', `Connected to ${result?.data?.device_address || `${readerIp.value}:${readerPort.value}`}`);
   } catch (error) {
@@ -51,8 +87,11 @@ async function disconnectReader() {
   busy.value = true;
   emit('operation-change', true);
   try {
+    if (props.beforeDisconnect) await props.beforeDisconnect();
     await props.request('GET', 'disconnect', { connectionId: props.connectionId });
     emit('update:connectionId', '');
+    emit('update:connectionState', 'disconnected');
+    persistSession('');
     powerStatus.value = 'Connect a reader to change RF power.';
     emit('log', 'INFO', 'Reader disconnected.');
   } catch (error) {
@@ -62,6 +101,8 @@ async function disconnectReader() {
     emit('operation-change', false);
   }
 }
+
+onMounted(restoreSession);
 
 async function applyPower(event) {
   if (!event.currentTarget.reportValidity()) return;
@@ -110,8 +151,8 @@ async function applyPower(event) {
             <input v-model="readerPort" type="number" min="1" max="65535" required :disabled="Boolean(connectionId) || connecting" />
           </label>
           <div class="connection-actions">
-            <button class="button button-primary" type="submit" :disabled="Boolean(connectionId) || connecting">{{ connecting ? 'Connecting…' : 'Connect reader' }}</button>
-            <button class="button button-secondary" type="button" :disabled="!connectionId || connecting || busy || operationBusy" @click="disconnectReader">Disconnect</button>
+            <button class="button button-primary" type="submit" :disabled="Boolean(connectionId) || connecting">Connect</button>
+            <button class="button button-secondary" type="button" :disabled="!connectionId || connecting || busy || ((operationBusy || automaticRunning) && !allowDisconnectWhileBusy)" @click="disconnectReader">Disconnect</button>
           </div>
         </form>
         <p class="settings-note"><span class="note-icon" aria-hidden="true">i</span><span>Sign-in is managed by Keycloak. RFID API calls use the app's service account.</span></p>
@@ -131,7 +172,7 @@ async function applyPower(event) {
             <input v-model="persistPower" type="checkbox" :disabled="!connectionId || busy || operationBusy || automaticRunning" />
             <span>Persist setting on reader</span>
           </label>
-          <button class="button button-primary" type="submit" :disabled="!connectionId || busy || operationBusy || automaticRunning">Apply power</button>
+          <button class="button button-primary" type="submit" :disabled="!connectionId || busy || operationBusy || automaticRunning">Apply</button>
         </form>
         <p class="settings-note" aria-live="polite"><span class="note-icon" aria-hidden="true">i</span><span>{{ powerStatus }}</span></p>
       </section>

@@ -259,7 +259,6 @@ defineExpose({ stopAutomatic });
           <button class="tab" :class="{ active: state.mode === 'automatic' }" type="button" role="tab" :aria-selected="state.mode === 'automatic'" aria-controls="automaticPanel" @click="state.mode = 'automatic'">Automatic</button>
           <button class="tab" :class="{ active: state.mode === 'manual' }" type="button" role="tab" :aria-selected="state.mode === 'manual'" aria-controls="manualPanel" @click="state.mode = 'manual'">Manual</button>
         </div>
-        <button class="button button-quiet" type="button" @click="clearLog">Clear log</button>
       </div>
 
       <section v-show="state.mode === 'automatic'" class="tab-panel" role="tabpanel" id="automaticPanel">
