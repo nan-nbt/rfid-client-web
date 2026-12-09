@@ -2,11 +2,12 @@
 
 ## Architecture
 
-- `frontend/js/components/ReaderSession.vue` is the shared reader connection and RF power card used by both Main Menu reader workflows. Its optional session storage key restores the Gate Authorization reader ID, address, and port for the current tab; an optional pre-disconnect callback lets the Gate page stop and drain its active scan first.
-- `frontend/js/components/GateAuthorizationPage.vue` composes the shared Reader Session card with authorization switches, read/write mode, inventory polling, table controls, and the activity log.
+- `frontend/js/components/ReaderSession.vue` is the single reader connection and RF power card in the application header. It persists the shared session ID, address, and port for the current tab; its pre-disconnect callback stops and drains page operations first.
+- `frontend/js/components/GateAuthorizationPage.vue` uses the app-wide connection ID for authorization switches, read/write mode, inventory polling, table controls, and the activity log. It has no page-local reader configuration.
 - `frontend/js/App.vue` registers the page beneath the Main Menu and composes the feature with the shared API request and activity log functions.
 - The page uses existing same-origin RFID API proxy operations. No backend endpoint or upstream RFID API contract change is required.
 - The page composes the shared `ActivityLog.vue` card and clear-log action; the inventory card has a separate control for clearing its current table rows.
+- App supplies a separate `useApiClient()` instance to Gate Authorization, Reader Session, and Mass Batch so their activity entries and clear actions remain isolated.
 - `frontend/styles.css` supplies responsive layout and switch styling consistent with the existing application.
 
 ## EPC mapping
@@ -19,7 +20,7 @@
 ## Write behavior
 
 - Read Only scans without writes.
-- Written mode writes the selected suffix only when the scanned EPC differs and the same RFID Code/suffix pair has not already been successfully written in this page session.
+- Written mode processes each TID+EPC inventory record, skips records already carrying the selected suffix, and applies a full TID-bank mask before writing so each physical tag is selected independently. It clears the TID selector after each write so subsequent inventory can find other tags. Successful writes are remembered by TID, RFID Code, and suffix for this page session. Records without a usable TID are skipped and logged because the API cannot target them individually.
 - A write error ends polling because the upstream operation may have succeeded despite a lost response. The page does not replay that write automatically.
 - Leaving the page cancels its browser polling timer. Disconnect remains an explicit operator action.
 - Disconnect is enabled during polling, stops new scans, waits for the in-flight request to finish, and then uses the stored connection ID. A failed disconnect retains the ID so the operator can retry.

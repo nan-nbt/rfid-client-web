@@ -1,7 +1,6 @@
 <script setup>
 import { computed, onBeforeUnmount, reactive, watch } from 'vue';
 import ActivityLog from './ActivityLog.vue';
-import ReaderSession from './ReaderSession.vue';
 
 const ZERO_EPC = '000000000000000000000000';
 const INITIAL_MASK_MESSAGE = 'No mask set. EPC uses byte address 4; TID and USER use byte address 0.';
@@ -9,17 +8,19 @@ const TAG_COLUMNS = ['epc', 'tid', 'ant', 'rssi', 'pc', 'user', 'sensor'];
 
 const props = defineProps({
   connectionId: { type: String, default: '' },
+  readerSessionBusy: { type: Boolean, default: false },
   request: { type: Function, required: true },
   entries: { type: Array, required: true },
   log: { type: Function, required: true },
   clearLog: { type: Function, required: true }
 });
 
-const emit = defineEmits(['update:connectionId', 'connection-state']);
+const emit = defineEmits(['reader-busy', 'reader-auto-state']);
 
 const state = reactive({
   auto: false,
   busy: false,
+  restartBusy: false,
   timer: null,
   mask: null,
   mode: 'automatic',
@@ -36,7 +37,10 @@ const state = reactive({
   scanCaption: 'Connect a reader to initialize tags.'
 });
 
-const canInteractManually = computed(() => Boolean(props.connectionId) && !state.busy && !state.auto);
+const canInteractManually = computed(() => Boolean(props.connectionId) && !state.busy && !state.auto && !props.readerSessionBusy);
+
+watch(() => state.busy, (busy) => emit('reader-busy', busy), { immediate: true });
+watch(() => state.auto, (automatic) => emit('reader-auto-state', automatic), { immediate: true });
 
 function compactHex(value) {
   return typeof value === 'string' ? value.replace(/\s/g, '').toUpperCase() : '';
@@ -91,6 +95,11 @@ function stopAutomatic(message = 'Automatic initialization stopped.') {
   if (message) props.log('INFO', message);
 }
 
+async function prepareReaderDisconnect() {
+  stopAutomatic('Automatic initialization stopped for reader disconnect.');
+  while (state.busy) await new Promise((resolve) => setTimeout(resolve, 25));
+}
+
 async function automaticLoop() {
   if (!state.auto || state.busy || !props.connectionId) return;
   state.busy = true;
@@ -139,7 +148,7 @@ async function automaticLoop() {
 }
 
 async function beginAutomatic(reset = false) {
-  if (!props.connectionId || state.busy) return;
+  if (!props.connectionId || state.busy || props.readerSessionBusy) return;
   clearTimeout(state.timer);
   state.timer = null;
 
@@ -163,9 +172,25 @@ async function beginAutomatic(reset = false) {
     state.busy = false;
   }
 
+  if (props.readerSessionBusy) return;
+
   state.auto = true;
   props.log('INFO', reset ? 'Automatic initialization restarted.' : 'Automatic initialization started.');
   automaticLoop();
+}
+
+async function restartAutomatic() {
+  if (!props.connectionId || props.readerSessionBusy || state.restartBusy || (state.busy && !state.auto)) return;
+  state.restartBusy = true;
+  try {
+    if (state.auto) {
+      stopAutomatic('');
+      while (state.busy) await new Promise((resolve) => setTimeout(resolve, 25));
+    }
+    await beginAutomatic(true);
+  } finally {
+    state.restartBusy = false;
+  }
 }
 
 async function runManual(action) {
@@ -236,25 +261,14 @@ onBeforeUnmount(() => {
   stopAutomatic('');
 });
 
-defineExpose({ stopAutomatic });
+defineExpose({ stopAutomatic, prepareReaderDisconnect });
 </script>
 
 <template>
   <section class="connection-workspace">
-    <ReaderSession
-      :connection-id="connectionId"
-      :request="request"
-      :operation-busy="state.busy"
-      :automatic-running="state.auto"
-      @update:connection-id="emit('update:connectionId', $event)"
-      @update:connection-state="emit('connection-state', $event)"
-      @disconnecting="stopAutomatic('Automatic initialization stopped for disconnect.')"
-      @operation-change="state.busy = $event"
-      @log="log"
-    />
-
     <section class="workspace card">
       <div class="workspace-header">
+        <p class="eyebrow">TAG TOOLS</p>
         <div class="mode-tabs" role="tablist" aria-label="Reader mode">
           <button class="tab" :class="{ active: state.mode === 'automatic' }" type="button" role="tab" :aria-selected="state.mode === 'automatic'" aria-controls="automaticPanel" @click="state.mode = 'automatic'">Automatic</button>
           <button class="tab" :class="{ active: state.mode === 'manual' }" type="button" role="tab" :aria-selected="state.mode === 'manual'" aria-controls="manualPanel" @click="state.mode = 'manual'">Manual</button>
@@ -268,8 +282,8 @@ defineExpose({ stopAutomatic });
             <div><strong>Automatic EPC initialization</strong><small>Writes a zero EPC to each eligible tag found.</small></div>
           </div>
           <div class="auto-actions">
-            <button class="button button-secondary" type="button" :disabled="!connectionId || state.busy" @click="beginAutomatic(true)">Restart</button>
-            <button class="button button-primary" type="button" :disabled="!connectionId || (state.busy && !state.auto)" @click="state.auto ? stopAutomatic() : beginAutomatic()">{{ state.auto ? 'Stop initialization' : 'Start initialization' }}</button>
+            <button class="button button-secondary" type="button" :disabled="!connectionId || !state.auto || props.readerSessionBusy || state.restartBusy" @click="restartAutomatic">Restart</button>
+            <button class="button button-primary" type="button" :disabled="!connectionId || props.readerSessionBusy || (state.busy && !state.auto)" @click="state.auto ? stopAutomatic() : beginAutomatic()">{{ state.auto ? 'Stop' : 'Start' }}</button>
           </div>
         </div>
         <div class="count-panel">
@@ -281,13 +295,17 @@ defineExpose({ stopAutomatic });
       </section>
 
       <section v-show="state.mode === 'manual'" class="tab-panel" role="tabpanel" id="manualPanel">
+        <div class="manual-heading">
+          <h2 id="manualHeading">Manual tag operations</h2>
+          <p>Read inventory, write an EPC directly, or use a tag mask to target matching tags.</p>
+        </div>
         <div class="manual-actions">
-          <button class="button button-secondary" type="button" :disabled="!canInteractManually" @click="readTags">Read tags</button>
+          <button class="button button-secondary" type="button" :disabled="!canInteractManually" @click="readTags">Read</button>
           <label class="field epc-field"><span>New EPC · 24 hex characters</span><input v-model="state.newEpc" type="text" maxlength="26" placeholder="0092000000000000AAC50000" :disabled="!canInteractManually" /></label>
-          <button class="button button-primary" type="button" :disabled="!canInteractManually" @click="writeEpc">Write EPC</button>
+          <button class="button button-primary" type="button" :disabled="!canInteractManually" @click="writeEpc">Write</button>
         </div>
         <div class="mask-card">
-          <div class="mask-title"><strong>Tag selection mask</strong><span>Filters inventory and limits write selection</span></div>
+          <div class="mask-title"><p class="eyebrow">TAG MASK</p><strong>Tag selection mask</strong><span>Filters inventory and limits write selection</span></div>
           <div class="mask-controls">
             <label class="field bank-field"><span>Memory bank</span><select v-model="state.maskBank" :disabled="!canInteractManually" @change="state.maskAddress = state.maskBank === '1' ? '4' : '0'"><option value="1">EPC</option><option value="2">TID</option><option value="3">USER</option></select></label>
             <label class="field address-field"><span>Start address · bytes</span><input v-model="state.maskAddress" type="number" min="0" :disabled="!canInteractManually" /></label>
@@ -297,17 +315,18 @@ defineExpose({ stopAutomatic });
           </div>
           <p class="help-text">{{ state.maskStatus }}</p>
         </div>
-        <div class="table-wrap">
+        <div class="table-wrap manual-table-wrap">
           <table>
             <thead><tr><th v-for="column in TAG_COLUMNS" :key="column">{{ column.toUpperCase() }}</th></tr></thead>
             <tbody>
-              <tr v-if="!state.tags.length" class="empty-row"><td colspan="7">{{ state.hasScanned ? 'No tags returned by this inventory scan.' : 'No inventory results yet. Select Read tags to scan.' }}</td></tr>
               <tr v-for="(tag, index) in state.tags" :key="`${tag?.tid || ''}:${tag?.epc || ''}:${index}`">
                 <td v-for="column in TAG_COLUMNS" :key="column">{{ tag?.[column] ?? '' }}</td>
               </tr>
             </tbody>
           </table>
+          <div v-if="!state.tags.length" class="manual-empty-state">{{ state.hasScanned ? 'No tags returned by this inventory scan.' : 'No inventory results yet. Select Read tags to scan.' }}</div>
         </div>
+        <div class="panel-note"><span class="note-icon" aria-hidden="true">i</span> EPC values must contain exactly 24 hexadecimal characters (12 bytes). A write replaces the selected tag’s EPC.</div>
       </section>
     </section>
 

@@ -1,7 +1,9 @@
 <script setup>
-import { computed, nextTick, ref, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import MassBatchPage from './components/MassBatchPage.vue';
 import GateAuthorizationPage from './components/GateAuthorizationPage.vue';
+import ReaderSession from './components/ReaderSession.vue';
+import ActivityLog from './components/ActivityLog.vue';
 import SidebarNavigation from './components/SidebarNavigation.vue';
 import UserMenu from './components/UserMenu.vue';
 import { useApiClient } from './composables/use-api-client.js';
@@ -18,17 +20,23 @@ const activePageId = ref('');
 const openPageIds = ref([]);
 const visitedPageIds = ref([]);
 const connectionId = ref('');
-const massBatchConnectionState = ref('disconnected');
-const gateConnectionState = ref('disconnected');
-const connectionStatus = computed(() => {
-  if (connectionId.value || massBatchConnectionState.value === 'connected' || gateConnectionState.value === 'connected') return 'connected';
-  if (massBatchConnectionState.value === 'connecting' || gateConnectionState.value === 'connecting') return 'connecting';
-  return 'disconnected';
-});
+const connectionStatus = ref('disconnected');
+const readerSessionBusy = ref(false);
+const massBatchBusy = ref(false);
+const gateBusy = ref(false);
+const massBatchAutomatic = ref(false);
+const gateReading = ref(false);
+const readerSettingsOpen = ref(false);
+const readerSessionControl = ref(null);
+const readerSessionTrigger = ref(null);
 const sidebarHidden = ref(false);
 const menuTabs = ref(null);
 const sidebarToggle = ref(null);
-const { entries, log, clearLog, request } = useApiClient();
+const massBatchPageRef = ref(null);
+const gateAuthorizationPageRef = ref(null);
+const { entries: readerEntries, log: readerLog, clearLog: clearReaderLog, request: readerRequest } = useApiClient();
+const { entries: massBatchEntries, log: massBatchLog, clearLog: clearMassBatchLog, request: massBatchRequest } = useApiClient();
+const { entries: gateEntries, log: gateLog, clearLog: clearGateLog, request: gateRequest } = useApiClient();
 
 const openedPages = computed(() => openPageIds.value
   .map((id) => pages.find((page) => page.id === id))
@@ -40,6 +48,30 @@ const renderedPages = computed(() => visitedPageIds.value
 watch(activePageId, (id) => {
   document.title = pages.find((page) => page.id === id)?.title || 'Client Demo';
 });
+
+function closeReaderSettings(returnFocus = false) {
+  readerSettingsOpen.value = false;
+  if (returnFocus) readerSessionTrigger.value?.focus();
+}
+
+function closeReaderSettingsOnOutsideClick(event) {
+  if (readerSettingsOpen.value && !readerSessionControl.value?.contains(event.target)) closeReaderSettings();
+}
+
+function closeReaderSettingsOnEscape(event) {
+  if (event.key === 'Escape' && readerSettingsOpen.value) closeReaderSettings(true);
+}
+
+onMounted(() => {
+  document.addEventListener('click', closeReaderSettingsOnOutsideClick);
+  document.addEventListener('keydown', closeReaderSettingsOnEscape);
+});
+
+onBeforeUnmount(() => {
+  document.removeEventListener('click', closeReaderSettingsOnOutsideClick);
+  document.removeEventListener('keydown', closeReaderSettingsOnEscape);
+});
+
 function openPage(id) {
   if (!pages.some((page) => page.id === id)) return;
   if (!openPageIds.value.includes(id)) openPageIds.value.push(id);
@@ -87,6 +119,13 @@ function handleTabKeydown(event) {
 function toggleSidebar() {
   sidebarHidden.value = !sidebarHidden.value;
 }
+
+async function prepareReaderDisconnect() {
+  await Promise.all([
+    massBatchPageRef.value?.prepareReaderDisconnect?.(),
+    gateAuthorizationPageRef.value?.prepareReaderDisconnect?.()
+  ]);
+}
 </script>
 
 <template>
@@ -125,9 +164,26 @@ function toggleSidebar() {
             </div>
           </div>
 
-          <div class="connection-state" :data-state="connectionStatus">
-            <span class="state-dot"></span>
-            <span>{{ connectionStatus === 'connecting' ? 'Connecting…' : connectionStatus === 'connected' ? 'Connected' : 'Disconnected' }}</span>
+          <div ref="readerSessionControl" class="reader-session-header-control">
+            <button ref="readerSessionTrigger" class="reader-session-trigger" type="button" :aria-expanded="String(readerSettingsOpen)" aria-controls="readerSessionPopover" :aria-label="`Reader connection settings, ${connectionStatus}`" @click="readerSettingsOpen = !readerSettingsOpen">
+              <span class="reader-session-trigger-dot" :data-state="connectionStatus" aria-hidden="true"></span>
+              <span>Reader connection</span>
+              <span class="reader-session-trigger-caret" aria-hidden="true">{{ readerSettingsOpen ? '▴' : '▾' }}</span>
+            </button>
+            <div id="readerSessionPopover" v-show="readerSettingsOpen" class="reader-session-popover">
+              <ReaderSession
+                v-model:connection-id="connectionId"
+                :request="readerRequest"
+                :operation-busy="readerSessionBusy || massBatchBusy || gateBusy"
+                :automatic-running="massBatchAutomatic || gateReading"
+                session-storage-key="gate-authorization-reader-session"
+                :before-disconnect="prepareReaderDisconnect"
+                @update:connection-state="connectionStatus = $event"
+                @operation-change="readerSessionBusy = $event"
+                @log="readerLog"
+              />
+              <ActivityLog :entries="readerEntries" @clear="clearReaderLog" />
+            </div>
           </div>
           <UserMenu />
         </header>
@@ -136,11 +192,11 @@ function toggleSidebar() {
           <div class="menu-empty-content">
             <p class="eyebrow">RFID PLATFORM · CLIENT DEMO</p>
             <h1>RFID Reader Client</h1>
-            <p>Connect to a reader and use the RFID API through this application. Authentication is handled by the app server.</p>
+            <p>Sign in, connect a TCP RFID reader from the header, then choose a tag workflow. Reader configuration is shared across pages; each page keeps its own activity log.</p>
             <div class="overview-features">
-              <article><span class="overview-icon">01</span><div><h2>Mass batch initialize</h2><p>Automatically find eligible tags and set their EPC to 24 zero characters.</p></div></article>
-              <article><span class="overview-icon">02</span><div><h2>Manual tag tools</h2><p>Read inventory, select tags with a memory mask, and write an EPC manually.</p></div></article>
-              <article><span class="overview-icon">03</span><div><h2>Reader activity</h2><p>Review connection state, API requests, and operation results in the activity log.</p></div></article>
+              <article><span class="overview-icon">01</span><div><h2>Shared reader configuration</h2><p>Set the reader IP, port, and RF power once. The same connection is available to both workflows.</p></div></article>
+              <article><span class="overview-icon">02</span><div><h2>Mass Batch Initialize Tag</h2><p>Automatically initialize eligible tags with a zero EPC, or manually read, select, and write tags.</p></div></article>
+              <article><span class="overview-icon">03</span><div><h2>Gate Authorization Tag</h2><p>Set four gate permissions, read inventory without writing, or write the selected authorization value to each detected tag.</p></div></article>
             </div>
           </div>
         </section>
@@ -156,15 +212,18 @@ function toggleSidebar() {
         >
           <template v-if="page.id === 'mass-batch'">
             <MassBatchPage
-              v-model:connection-id="connectionId"
-              :request="request"
-              :entries="entries"
-              :log="log"
-              :clear-log="clearLog"
-              @connection-state="massBatchConnectionState = $event"
+              ref="massBatchPageRef"
+              :connection-id="connectionId"
+              :reader-session-busy="readerSessionBusy || gateBusy || gateReading"
+              :request="massBatchRequest"
+              :entries="massBatchEntries"
+              :log="massBatchLog"
+              :clear-log="clearMassBatchLog"
+              @reader-busy="massBatchBusy = $event"
+              @reader-auto-state="massBatchAutomatic = $event"
             />
           </template>
-          <GateAuthorizationPage v-else-if="page.id === 'gate-authorization'" :active="activePageId === page.id && openPageIds.includes(page.id)" :entries="entries" :request="request" :log="log" :clear-log="clearLog" @connection-state="gateConnectionState = $event" />
+          <GateAuthorizationPage v-else-if="page.id === 'gate-authorization'" ref="gateAuthorizationPageRef" :active="activePageId === page.id && openPageIds.includes(page.id)" :connection-id="connectionId" :reader-session-busy="readerSessionBusy || massBatchBusy || massBatchAutomatic" :entries="gateEntries" :request="gateRequest" :log="gateLog" :clear-log="clearGateLog" @reader-busy="gateBusy = $event" @reader-auto-state="gateReading = $event" />
           <div v-else class="card placeholder-page-card">
             <p class="eyebrow">PLACEHOLDER PAGE</p>
             <h2>{{ page.title }}</h2>

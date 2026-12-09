@@ -14,8 +14,8 @@
 - `backend/http/` routes requests, handles auth and API responses, and serves the built frontend bundle with path containment.
 - `backend/services/` implements Keycloak OIDC, in-memory app sessions, RFID service-account token caching, and RFID API calls.
 - `frontend/index.html` is the Vite entry; `frontend/styles.css` defines the shared design system; `frontend/js/` contains Vue components and composables; `frontend/dist/` contains generated assets served by Node.
-- `frontend/js/components/ReaderSession.vue` provides the shared connection and RF power card used by Mass Batch Initialize Tag and Gate Authorization Tag; the latter enables tab-scoped session restoration and a pre-disconnect scan cleanup hook.
-- `frontend/js/components/GateAuthorizationPage.vue` implements the Gate Authorization Tag workflow on top of the shared reader card and browser API client. Its connection ID and settings are page-local; RFID operations remain behind the existing authenticated server proxy.
+- `frontend/js/components/ReaderSession.vue` provides the single shared connection and RF power card in the application header, with tab-scoped session restoration and a pre-disconnect cleanup hook for both reader workflows.
+- `frontend/js/components/GateAuthorizationPage.vue` implements the Gate Authorization Tag workflow using the app-wide connection ID and browser API client; Written mode selects each TID+EPC record with a TID mask, writes the EPC, then clears the TID selector. RFID operations remain behind the existing authenticated server proxy.
 - `docs/rfidapi.md` records the upstream API contract; `spec.md` records application requirements and behavior.
 
 ## Request boundaries
@@ -24,7 +24,7 @@
 2. The backend validates the OIDC response and stores an opaque app session in an HTTP-only cookie.
 3. Authenticated browser calls to `/api/uhf/{operation}` pass through the backend controller.
 4. The backend obtains a separate client-credentials token and sends the RFID request with that bearer token.
-5. The browser receives the RFID API response envelope and appends request results to its activity log.
+5. Each browser feature uses its own API client instance, receives the RFID response envelope, and appends request results to its independent activity log.
 
 ## Configuration and runtime
 

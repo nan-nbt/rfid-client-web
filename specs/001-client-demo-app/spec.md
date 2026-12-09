@@ -71,12 +71,12 @@ Supported RFID operations and parameter contracts are specified in [`rfidapi.md`
 
 ## Browser features
 
-- **Reader session:** accepts a reader IP and port, connects, displays the returned connection ID, controls reader RF power, and disconnects.
-- **Global reader status:** the header reports Connected whenever either the Mass Batch Initialize Tag or Gate Authorization Tag reader session is connected. A failed connection attempt on one page does not hide an active connection on the other.
+- **Reader session:** a single header menu accepts a reader IP and port, uses one Connect/Disconnect button according to connection state, displays the returned connection ID, controls reader RF power, and disconnects. The same connection ID is shared by both reader workflows.
+- The active session ID appears in the Reader Session menu; its header trigger keeps the connection status dot without a separate status pill.
 - **Automatic initialization:** repeatedly reads inventory; validates TID/EPC byte strings; skips invalid, already-zero, duplicate, and previously processed TID+EPC pairs; selects each eligible tag by TID; writes the 24-zero EPC; and clears the TID mask after each batch. The count advances only after a successful write. A mask-clear failure stops automatic mode.
-- **Gate Authorization Tag:** provides an independent IP/port form and reader connection state, RF power controls, four authorization switches, and Read Only/Written inventory modes. Its connection ID is persisted in tab-scoped browser storage for reload recovery and explicit disconnect. It displays 20-hex RFID Code values and the final four EPC characters, supports clearing the inventory table, and includes the shared Activity Log card with its clear function. Written mode maps switch values bottom-to-top as All Prohibited, Entrance Gate, Development Center, and Sample Room, preserving the first 20 EPC characters and writing the four-bit suffix when needed. A write error stops automatic scanning to avoid replaying a possibly completed write. See [`specs/004-gate-authorization-tag/spec.md`](../004-gate-authorization-tag/spec.md).
+- **Gate Authorization Tag:** uses the shared header reader session and provides four authorization switches and Read Only/Written inventory modes. It displays 20-hex RFID Code values and the final four EPC characters, supports clearing the inventory table, and includes the shared Activity Log card with its clear function. Written mode maps switch values bottom-to-top as All Prohibited, Entrance Gate, Development Center, and Sample Room, processes inventory by TID+EPC, skips tags already carrying the selected suffix, and uses a TID mask to target each remaining tag before writing. It preserves the first 20 EPC characters and clears the TID selector after each write. A write error stops automatic scanning to avoid replaying a possibly completed write. See [`specs/004-gate-authorization-tag/spec.md`](../004-gate-authorization-tag/spec.md).
 - **Manual tools:** inventory read, one-EPC write, set mask, and clear mask. Memory-bank offsets and input constraints follow the RFID API guide.
-- **Activity log:** shows recent API calls and browser-side results in reverse chronological order, up to 150 entries. Clearing the log affects only the current page.
+- **Activity logs:** Reader Session, Mass Batch Initialize Tag, and Gate Authorization Tag each have a separate log of recent API calls and browser-side results in reverse chronological order, up to 150 entries. Clearing one log does not change the others.
 - **Navigation:** sidebar menu pages can be opened as tabs and closed with keyboard controls.
 - **Theme:** System, Light, and Dark options; preference is stored in browser local storage when available.
 - **Profile:** reads the authenticated account data from `/auth/me` and renders the five supported fields in a dialog.
@@ -125,7 +125,7 @@ The config loader supports simple `KEY=value` lines and single- or double-quoted
 | `backend/services/rfid-api-client.mjs` | RFID operation methods and upstream response parsing. |
 | `vite.config.js` | Vue plugin, frontend root, and production build output. |
 | `frontend/js/App.vue` | Top-level page composition, navigation tabs, reader session state, and API client wiring. |
-| `frontend/js/composables/use-api-client.js` | Browser-to-backend requests and bounded activity state. |
+| `frontend/js/composables/use-api-client.js` | Browser-to-backend requests and bounded activity state; App creates separate instances for Reader Session and each feature page. |
 | `frontend/js/components/SidebarNavigation.vue` | Sidebar navigation and page selection. |
 | `frontend/js/components/UserMenu.vue` | Signed-in user menu, profile dialog, and theme preferences. |
 | `frontend/js/components/ReaderSession.vue` | Reader connection, disconnection, and RF power controls. |

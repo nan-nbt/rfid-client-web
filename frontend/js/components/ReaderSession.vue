@@ -6,7 +6,6 @@ const props = defineProps({
   request: { type: Function, required: true },
   operationBusy: { type: Boolean, default: false },
   automaticRunning: { type: Boolean, default: false },
-  allowDisconnectWhileBusy: { type: Boolean, default: false },
   sessionStorageKey: { type: String, default: '' },
   beforeDisconnect: { type: Function, default: null }
 });
@@ -57,7 +56,7 @@ function restoreSession() {
 }
 
 async function connectReader(event) {
-  if (connecting.value || props.connectionId) return;
+  if (connecting.value || busy.value || props.connectionId || props.operationBusy) return;
   if (!event.currentTarget.reportValidity()) return;
   connecting.value = true;
   emit('update:connectionState', 'connecting');
@@ -83,6 +82,7 @@ async function connectReader(event) {
 }
 
 async function disconnectReader() {
+  if (!props.connectionId || connecting.value || busy.value) return;
   emit('disconnecting');
   busy.value = true;
   emit('operation-change', true);
@@ -132,7 +132,7 @@ async function applyPower(event) {
 <template>
   <section class="connection-card card" aria-labelledby="connectionHeading">
     <div class="section-heading">
-      <div><p class="eyebrow" id="connectionHeading">READER SESSION</p></div>
+      <div><p class="eyebrow" id="connectionHeading">READER CONFIGURATION</p></div>
       <span class="session-id">{{ sessionLabel }}</span>
     </div>
     <div class="reader-settings-grid">
@@ -151,8 +151,11 @@ async function applyPower(event) {
             <input v-model="readerPort" type="number" min="1" max="65535" required :disabled="Boolean(connectionId) || connecting" />
           </label>
           <div class="connection-actions">
-            <button class="button button-primary" type="submit" :disabled="Boolean(connectionId) || connecting">Connect</button>
-            <button class="button button-secondary" type="button" :disabled="!connectionId || connecting || busy || ((operationBusy || automaticRunning) && !allowDisconnectWhileBusy)" @click="disconnectReader">Disconnect</button>
+            <button
+              class="button button-primary"
+              :type="connectionId ? 'button' : 'submit'"
+              @click="connectionId && disconnectReader()"
+            >{{ connectionId ? 'Disconnect' : 'Connect' }}</button>
           </div>
         </form>
         <p class="settings-note"><span class="note-icon" aria-hidden="true">i</span><span>Sign-in is managed by Keycloak. RFID API calls use the app's service account.</span></p>
