@@ -1,6 +1,6 @@
 # Docker Deployment Tasks
 
-**Status:** Deployed and verified under `/client-demo/` behind host Nginx; deployment and update guide documented in `docs/deploy-docker.md` and `docs/deploy-docker.pdf`.
+**Status:** Deployed and verified under `/rfid-client-web/` behind host Nginx; deployment and update guide documented in `docs/deploy-docker.md` and `docs/deploy-docker.pdf`.
 
 - [x] Add a multi-stage Dockerfile for the production Vue bundle and Node backend.
 - [x] Add a Compose service with runtime environment injection, read-only CA mount, and loopback-only port publishing.
@@ -12,7 +12,7 @@
 - [x] Document Linux VM, Nginx, and update/rollback deployment steps (Markdown and PDF) and update the application specification.
 - [x] Build the image on the Linux VM using the internal Node image mirror and the NPM BuildKit secret.
 - [x] Start the container and verify the loopback endpoint redirects unauthenticated requests to sign-in.
-- [x] Transfer the subpath update and rebuild with `APP_BASE_PATH=/client-demo/`.
-- [x] Verify the app, assets, auth callback, logout, and API routes under `/client-demo/`.
+- [x] Transfer the subpath update and rebuild with `APP_BASE_PATH=/rfid-client-web/`.
+- [x] Verify the app, assets, auth callback, logout, and API routes under `/rfid-client-web/`.
 - [x] Verify container-to-Keycloak and container-to-RFID API TLS requests with the 4-certificate TWCA CA chain.
-- [x] Verify sign-in, logout, re-login, and reverse proxy routing at `https://pccwmspciap-lab.pouchen.com/client-demo/`.
+- [x] Verify sign-in, logout, re-login, and reverse proxy routing at `https://pccwmspciap-lab.pouchen.com/rfid-client-web/`.

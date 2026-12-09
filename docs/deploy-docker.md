@@ -1,6 +1,6 @@
 # Docker Deployment and Update Guide
 
-This guide covers deploying and updating the RFID Reader Client Demo on an Ubuntu Linux VM using Docker Compose and a host-managed Nginx HTTPS reverse proxy. The container builds the Vue 3 frontend with Vite, runs the Node.js backend on container port `8080` as the unprivileged `node` user, and publishes only to host loopback (`127.0.0.1:${HOST_PORT}`) for Nginx.
+This guide covers deploying and updating the RFID Client Web on an Ubuntu Linux VM using Docker Compose and a host-managed Nginx HTTPS reverse proxy. The container builds the Vue 3 frontend with Vite, runs the Node.js backend on container port `8080` as the unprivileged `node` user, and publishes only to host loopback (`127.0.0.1:${HOST_PORT}`) for Nginx.
 
 ## 1. Architecture and Runtime Boundaries
 
@@ -14,20 +14,20 @@ This guide covers deploying and updating the RFID Reader Client Demo on an Ubunt
 - **Networking and reverse proxy:**
   - Compose uses `network_mode: bridge` (Docker's existing default bridge) so deployment does not require allocating an extra bridge subnet.
   - The container binds `HOST=0.0.0.0` internally and publishes `"127.0.0.1:${HOST_PORT:-8080}:8080"`.
-  - Host Nginx terminates HTTPS (for example at `https://pccwmspciap-lab.pouchen.com/client-demo/`) and proxies `/client-demo/` to `http://127.0.0.1:18080`.
+  - Host Nginx terminates HTTPS (for example at `https://pccwmspciap-lab.pouchen.com/rfid-client-web/`) and proxies `/rfid-client-web/` to `http://127.0.0.1:18080`.
 - **Single-process state limitations:**
   - App sessions, OIDC login transactions, and the RFID service-account access token cache are stored in process memory. Restarting or recreating the container clears active sessions and token caches. Do not scale horizontally without shared session storage and reader-session concurrency coordination.
 
 ### WSL 2 development workstation
 
-Use this workflow when developing or packaging the application from Ubuntu on WSL 2. Keep the repository in the WSL Linux filesystem (for example, `~/src/client-demo`) rather than under `/mnt/c`; this avoids slower file access and Linux permission differences.
+Use this workflow when developing or packaging the application from Ubuntu on WSL 2. Keep the repository in the WSL Linux filesystem (for example, `~/src/rfid-client-web`) rather than under `/mnt/c`; this avoids slower file access and Linux permission differences.
 
 - Install Node.js `22.12` or newer and npm in the WSL distribution. Use Docker Desktop with WSL integration, or a Docker Engine available inside WSL, when building the deployment image.
 - Copy `.env.example` to `.env`, add the required local settings, and provide the authorized private `.npmrc` and trusted CA chain at `certs/twca-ca-chain.pem`. These files are ignored by Git and excluded from deployment archives. Keep `.env` and `.npmrc` permissions restricted (`chmod 600`).
 - Install dependencies and build the frontend:
 
   ```sh
-  cd ~/src/client-demo
+  cd ~/src/rfid-client-web
   test -f .env || cp .env.example .env
   mkdir -p certs
   chmod 600 .env .npmrc
@@ -55,7 +55,7 @@ Use this workflow when developing or packaging the application from Ubuntu on WS
 - **Credentials & Approvals:**
   - Read-only `.npmrc` credential for `https://repo.pouchen.com/repository/npm-pcc-group/`.
   - RFID service-account credentials (`IAM_CLIENT_ID`, `IAM_CLIENT_SECRET`) for `.env`.
-  - Public Keycloak client (`rfid-client-223nrg48` in realm `pcg`) updated with `https://pccwmspciap-lab.pouchen.com/client-demo/*` in **Valid Redirect URIs** and **Valid post logout redirect URIs**.
+  - Public Keycloak client (`rfid-client-223nrg48` in realm `pcg`) updated with `https://pccwmspciap-lab.pouchen.com/rfid-client-web/*` in **Valid Redirect URIs** and **Valid post logout redirect URIs**.
 
 ---
 
@@ -63,11 +63,11 @@ Use this workflow when developing or packaging the application from Ubuntu on WS
 
 ### 3.1 Prepare the deployment directory
 
-Create `/opt/client-demo` and `/opt/client-demo/certs` owned by the deployment user (for example `sysadmin`):
+Create `/opt/rfid-client-web` and `/opt/rfid-client-web/certs` owned by the deployment user (for example `sysadmin`):
 
 ```sh
-sudo install -d -o "$USER" -g "$(id -gn)" -m 750 /opt/client-demo
-install -d -m 750 /opt/client-demo/certs
+sudo install -d -o "$USER" -g "$(id -gn)" -m 750 /opt/rfid-client-web
+install -d -m 750 /opt/rfid-client-web/certs
 ```
 
 ### 3.2 Package and transfer the application source
@@ -75,9 +75,9 @@ install -d -m 750 /opt/client-demo/certs
 From the repository root on your Windows build workstation (PowerShell):
 
 ```powershell
-Set-Location D:\PCAG\pcggit\client-demo
+Set-Location D:\PCAG\pcggit\rfid-client-web
 
-tar.exe -czf "$env:TEMP\client-demo-docker.tar.gz" `
+tar.exe -czf "$env:TEMP\rfid-client-web-docker.tar.gz" `
   --exclude=.git `
   --exclude=.env `
   --exclude=.env.local `
@@ -94,21 +94,21 @@ tar.exe -czf "$env:TEMP\client-demo-docker.tar.gz" `
 From WSL 2, create the same archive with GNU `tar`:
 
 ```sh
-cd ~/src/client-demo
-tar -czf /tmp/client-demo-docker.tar.gz --exclude=.git --exclude=.env --exclude=.env.local --exclude=.npmrc --exclude=node_modules --exclude=frontend/dist --exclude=certs --exclude='*.crt' --exclude='*.key' --exclude='*.pem' .
+cd ~/src/rfid-client-web
+tar -czf /tmp/rfid-client-web-docker.tar.gz --exclude=.git --exclude=.env --exclude=.env.local --exclude=.npmrc --exclude=node_modules --exclude=frontend/dist --exclude=certs --exclude='*.crt' --exclude='*.key' --exclude='*.pem' .
 # Replace this login and host with the deployment VM's SSH address.
-scp /tmp/client-demo-docker.tar.gz user@vm-host:/tmp/
+scp /tmp/rfid-client-web-docker.tar.gz user@vm-host:/tmp/
 ```
 
-Verify `.env.example`, `Dockerfile`, `compose.yaml`, and `package-lock.json` are in the archive. If it has not already been transferred, copy it to `/tmp/client-demo-docker.tar.gz` on the VM, then extract it with standard ownership and permissions:
+Verify `.env.example`, `Dockerfile`, `compose.yaml`, and `package-lock.json` are in the archive. If it has not already been transferred, copy it to `/tmp/rfid-client-web-docker.tar.gz` on the VM, then extract it with standard ownership and permissions:
 
 ```sh
-tar -tzf /tmp/client-demo-docker.tar.gz | grep -E '(^|/)(Dockerfile|compose.yaml|package-lock.json|\.env.example)$'
-sudo tar -xzf /tmp/client-demo-docker.tar.gz -C /opt/client-demo
-sudo chown -R "$USER":"$(id -gn)" /opt/client-demo
-sudo find /opt/client-demo -type d -exec chmod 755 {} +
-sudo find /opt/client-demo -type f -exec chmod 644 {} +
-chmod 750 /opt/client-demo /opt/client-demo/certs
+tar -tzf /tmp/rfid-client-web-docker.tar.gz | grep -E '(^|/)(Dockerfile|compose.yaml|package-lock.json|\.env.example)$'
+sudo tar -xzf /tmp/rfid-client-web-docker.tar.gz -C /opt/rfid-client-web
+sudo chown -R "$USER":"$(id -gn)" /opt/rfid-client-web
+sudo find /opt/rfid-client-web -type d -exec chmod 755 {} +
+sudo find /opt/rfid-client-web -type f -exec chmod 644 {} +
+chmod 750 /opt/rfid-client-web /opt/rfid-client-web/certs
 ```
 
 ### 3.3 Configure `.env`, `.npmrc`, and the TWCA CA chain
@@ -116,7 +116,7 @@ chmod 750 /opt/client-demo /opt/client-demo/certs
 #### 1) Runtime environment (`.env`)
 
 ```sh
-cd /opt/client-demo
+cd /opt/rfid-client-web
 cp .env.example .env
 chmod 600 .env
 ```
@@ -125,8 +125,8 @@ Edit `.env` with the RFID service-account credentials and deployment-specific se
 
 ```dotenv
 HOST_PORT=18080
-APP_BASE_PATH=/client-demo/
-OIDC_REDIRECT_URI=https://pccwmspciap-lab.pouchen.com/client-demo/
+APP_BASE_PATH=/rfid-client-web/
+OIDC_REDIRECT_URI=https://pccwmspciap-lab.pouchen.com/rfid-client-web/
 OIDC_COOKIE_SECURE=true
 ```
 
@@ -134,15 +134,15 @@ Keep `HOST_PORT` set to an unused loopback port (on VMs where `8080` is occupied
 
 #### 2) Private NPM build secret (`.npmrc`)
 
-Place the authorized read-only `.npmrc` for `https://repo.pouchen.com/repository/npm-pcc-group/` at `/opt/client-demo/.npmrc` and lock down its permissions:
+Place the authorized read-only `.npmrc` for `https://repo.pouchen.com/repository/npm-pcc-group/` at `/opt/rfid-client-web/.npmrc` and lock down its permissions:
 
 ```sh
-chmod 600 /opt/client-demo/.npmrc
+chmod 600 /opt/rfid-client-web/.npmrc
 ```
 
 #### 3) Outbound TWCA CA chain (`certs/twca-ca-chain.pem`)
 
-Node inside the Alpine container validates outbound HTTPS to both `iamlab.pouchen.com` and `dmsid.pouchen.com`. Ensure `/opt/client-demo/certs/twca-ca-chain.pem` contains the full 4-certificate TWCA CA chain (omitting any leaf `*.pouchen.com` certificate):
+Node inside the Alpine container validates outbound HTTPS to both `iamlab.pouchen.com` and `dmsid.pouchen.com`. Ensure `/opt/rfid-client-web/certs/twca-ca-chain.pem` contains the full 4-certificate TWCA CA chain (omitting any leaf `*.pouchen.com` certificate):
 
 - `TWCA SSL Certification Authority`
 - `TWCA CYBER Root CA G3`
@@ -152,9 +152,9 @@ Node inside the Alpine container validates outbound HTTPS to both `iamlab.pouche
 Verify the bundle contains 4 CA certificates and inspect its subjects/issuers:
 
 ```sh
-chmod 644 /opt/client-demo/certs/twca-ca-chain.pem
-grep -c 'BEGIN CERTIFICATE' /opt/client-demo/certs/twca-ca-chain.pem
-openssl crl2pkcs7 -nocrl -certfile /opt/client-demo/certs/twca-ca-chain.pem | openssl pkcs7 -print_certs -noout
+chmod 644 /opt/rfid-client-web/certs/twca-ca-chain.pem
+grep -c 'BEGIN CERTIFICATE' /opt/rfid-client-web/certs/twca-ca-chain.pem
+openssl crl2pkcs7 -nocrl -certfile /opt/rfid-client-web/certs/twca-ca-chain.pem | openssl pkcs7 -print_certs -noout
 ```
 
 ### 3.4 Build, start, and configure Nginx
@@ -162,36 +162,36 @@ openssl crl2pkcs7 -nocrl -certfile /opt/client-demo/certs/twca-ca-chain.pem | op
 Build and start the container:
 
 ```sh
-cd /opt/client-demo
+cd /opt/rfid-client-web
 sudo docker compose build
 sudo docker compose up -d
 sudo docker compose ps
-curl -I --max-time 10 http://127.0.0.1:18080/client-demo/
+curl -I --max-time 10 http://127.0.0.1:18080/rfid-client-web/
 ```
 
-The loopback check should return `HTTP/1.1 302 Found` with `Location: /client-demo/auth/login`.
+The loopback check should return `HTTP/1.1 302 Found` with `Location: /rfid-client-web/auth/login`.
 
 Back up `/etc/nginx/conf.d/default.conf`, then add these two locations inside the existing `server` block listening on `443 ssl` for `pccwmspciap-lab.pouchen.com` (leaving existing locations intact):
 
 ```nginx
-location = /client-demo {
-    return 308 /client-demo/;
+location = /rfid-client-web {
+    return 308 /rfid-client-web/;
 }
 
-location ^~ /client-demo/ {
+location ^~ /rfid-client-web/ {
     proxy_pass http://127.0.0.1:18080;
     proxy_http_version 1.1;
 }
 ```
 
-> **Note:** Keep `proxy_pass http://127.0.0.1:18080;` without a trailing slash so Nginx forwards the `/client-demo/` prefix unchanged to the backend. If the parent `server` block does not already define `Host`, `X-Real-IP`, `X-Forwarded-For`, and `X-Forwarded-Proto` proxy headers, add them inside the `location ^~ /client-demo/` block.
+> **Note:** Keep `proxy_pass http://127.0.0.1:18080;` without a trailing slash so Nginx forwards the `/rfid-client-web/` prefix unchanged to the backend. If the parent `server` block does not already define `Host`, `X-Real-IP`, `X-Forwarded-For`, and `X-Forwarded-Proto` proxy headers, add them inside the `location ^~ /rfid-client-web/` block.
 
 Validate and reload Nginx:
 
 ```sh
 sudo nginx -t
 sudo systemctl reload nginx
-curl -I --max-time 10 https://pccwmspciap-lab.pouchen.com/client-demo/
+curl -I --max-time 10 https://pccwmspciap-lab.pouchen.com/rfid-client-web/
 ```
 
 ---
@@ -206,26 +206,26 @@ Do **not** overwrite, delete, or commit these server-local files during an updat
 
 | File on Server | Purpose | Required Mode |
 |---|---|---|
-| `/opt/client-demo/.env` | Service-account secret, `HOST_PORT`, `APP_BASE_PATH`, OIDC settings | `600` |
-| `/opt/client-demo/.npmrc` | Private NPM registry read credential for `docker compose build` | `600` |
-| `/opt/client-demo/certs/twca-ca-chain.pem` | 4-cert TWCA CA chain for outbound Keycloak and RFID API TLS | `644` |
+| `/opt/rfid-client-web/.env` | Service-account secret, `HOST_PORT`, `APP_BASE_PATH`, OIDC settings | `600` |
+| `/opt/rfid-client-web/.npmrc` | Private NPM registry read credential for `docker compose build` | `600` |
+| `/opt/rfid-client-web/certs/twca-ca-chain.pem` | 4-cert TWCA CA chain for outbound Keycloak and RFID API TLS | `644` |
 
 ### Step 1 — Tag the current working image for rollback (on the VM)
 
-Before rebuilding, tag the currently running `client-demo:local` image so you can roll back immediately if the new release fails:
+Before rebuilding, tag the currently running `rfid-client-web:local` image so you can roll back immediately if the new release fails:
 
 ```sh
-sudo docker tag client-demo:local client-demo:previous
+sudo docker tag rfid-client-web:local rfid-client-web:previous
 ```
 
 ### Step 2 — Package the updated source (on the build workstation)
 
-Run in PowerShell from `D:\PCAG\pcggit\client-demo`. This packages application code and build definitions while excluding `.env`, `.npmrc`, `certs/`, `node_modules/`, and local build artifacts:
+Run in PowerShell from `D:\PCAG\pcggit\rfid-client-web`. This packages application code and build definitions while excluding `.env`, `.npmrc`, `certs/`, `node_modules/`, and local build artifacts:
 
 ```powershell
-Set-Location D:\PCAG\pcggit\client-demo
+Set-Location D:\PCAG\pcggit\rfid-client-web
 
-tar.exe -czf "$env:TEMP\client-demo-update.tar.gz" `
+tar.exe -czf "$env:TEMP\rfid-client-web-update.tar.gz" `
   --exclude=.git `
   --exclude=.env `
   --exclude=.env.local `
@@ -242,29 +242,29 @@ tar.exe -czf "$env:TEMP\client-demo-update.tar.gz" `
 From WSL 2, use the same exclusions with GNU `tar`:
 
 ```sh
-cd ~/src/client-demo
-tar -czf /tmp/client-demo-update.tar.gz --exclude=.git --exclude=.env --exclude=.env.local --exclude=.npmrc --exclude=node_modules --exclude=frontend/dist --exclude=certs --exclude='*.crt' --exclude='*.key' --exclude='*.pem' .
+cd ~/src/rfid-client-web
+tar -czf /tmp/rfid-client-web-update.tar.gz --exclude=.git --exclude=.env --exclude=.env.local --exclude=.npmrc --exclude=node_modules --exclude=frontend/dist --exclude=certs --exclude='*.crt' --exclude='*.key' --exclude='*.pem' .
 # Replace this login and host with the deployment VM's SSH address.
-scp /tmp/client-demo-update.tar.gz user@vm-host:/tmp/
+scp /tmp/rfid-client-web-update.tar.gz user@vm-host:/tmp/
 ```
 
-Verify the archive does not include `.env`, `.npmrc`, or `certs/`, and confirm `package-lock.json` is up to date if dependencies changed. If it has not already been transferred, copy it to `/tmp/client-demo-update.tar.gz` on the VM.
+Verify the archive does not include `.env`, `.npmrc`, or `certs/`, and confirm `package-lock.json` is up to date if dependencies changed. If it has not already been transferred, copy it to `/tmp/rfid-client-web-update.tar.gz` on the VM.
 
 ### Step 3 — Extract the update on the VM
 
 ```sh
-sudo tar -xzf /tmp/client-demo-update.tar.gz -C /opt/client-demo
-sudo chown -R "$USER":"$(id -gn)" /opt/client-demo
-sudo find /opt/client-demo -type d -exec chmod 755 {} +
-sudo find /opt/client-demo -type f -exec chmod 644 {} +
-chmod 750 /opt/client-demo /opt/client-demo/certs
-chmod 600 /opt/client-demo/.env /opt/client-demo/.npmrc
+sudo tar -xzf /tmp/rfid-client-web-update.tar.gz -C /opt/rfid-client-web
+sudo chown -R "$USER":"$(id -gn)" /opt/rfid-client-web
+sudo find /opt/rfid-client-web -type d -exec chmod 755 {} +
+sudo find /opt/rfid-client-web -type f -exec chmod 644 {} +
+chmod 750 /opt/rfid-client-web /opt/rfid-client-web/certs
+chmod 600 /opt/rfid-client-web/.env /opt/rfid-client-web/.npmrc
 ```
 
 Verify the preserved files are intact without printing secret values:
 
 ```sh
-stat -c '%a %U:%G %n' /opt/client-demo/.env /opt/client-demo/.npmrc /opt/client-demo/certs/twca-ca-chain.pem
+stat -c '%a %U:%G %n' /opt/rfid-client-web/.env /opt/rfid-client-web/.npmrc /opt/rfid-client-web/certs/twca-ca-chain.pem
 ```
 
 ### Step 4 — Check for new configuration keys
@@ -274,19 +274,19 @@ Compare `.env.example` with the keys currently present in `.env` (names only):
 ```sh
 example_keys_file=$(mktemp)
 current_keys_file=$(mktemp)
-grep -E '^[A-Z0-9_]+=' /opt/client-demo/.env.example | cut -d= -f1 | sort > "$example_keys_file"
-grep -E '^[A-Z0-9_]+=' /opt/client-demo/.env | cut -d= -f1 | sort > "$current_keys_file"
+grep -E '^[A-Z0-9_]+=' /opt/rfid-client-web/.env.example | cut -d= -f1 | sort > "$example_keys_file"
+grep -E '^[A-Z0-9_]+=' /opt/rfid-client-web/.env | cut -d= -f1 | sort > "$current_keys_file"
 diff -u "$example_keys_file" "$current_keys_file" || true
 rm -f "$example_keys_file" "$current_keys_file"
 ```
 
-- If the release added new required environment variables, add them to `/opt/client-demo/.env` and keep mode `600`.
+- If the release added new required environment variables, add them to `/opt/rfid-client-web/.env` and keep mode `600`.
 - If `APP_BASE_PATH` changes, also update `OIDC_REDIRECT_URI`, Nginx `location` blocks, and Keycloak valid redirect/post-logout URIs, then rebuild the image (since `VITE_BASE_PATH` is baked into the frontend bundle at build time).
 
 ### Step 5 — Rebuild and restart the container
 
 ```sh
-cd /opt/client-demo
+cd /opt/rfid-client-web
 sudo docker compose build
 sudo docker compose up -d
 sudo docker compose ps
@@ -301,12 +301,12 @@ sudo docker compose logs --tail=50 app
 Run the post-deploy checks:
 
 ```sh
-curl -I --max-time 10 http://127.0.0.1:18080/client-demo/
-curl -I --max-time 10 https://pccwmspciap-lab.pouchen.com/client-demo/
+curl -I --max-time 10 http://127.0.0.1:18080/rfid-client-web/
+curl -I --max-time 10 https://pccwmspciap-lab.pouchen.com/rfid-client-web/
 sudo docker compose exec app node -e 'fetch("https://iamlab.pouchen.com/auth/realms/pcg/.well-known/openid-configuration").then(r=>console.log("Keycloak HTTP",r.status)).catch(e=>{console.error(e.cause?.code??e.message);process.exitCode=1})'
 ```
 
-Then verify in a browser at `https://pccwmspciap-lab.pouchen.com/client-demo/`:
+Then verify in a browser at `https://pccwmspciap-lab.pouchen.com/rfid-client-web/`:
 1. Sign in via Keycloak and confirm user claims load in the Profile menu.
 2. Sign out and sign back in.
 3. Test **Reader Session** connect, read, and disconnect against a reachable reader (if available).
@@ -314,7 +314,7 @@ Then verify in a browser at `https://pccwmspciap-lab.pouchen.com/client-demo/`:
 Clean up the temporary update archive:
 
 ```sh
-rm -f /tmp/client-demo-update.tar.gz
+rm -f /tmp/rfid-client-web-update.tar.gz
 ```
 
 ---
@@ -324,8 +324,8 @@ rm -f /tmp/client-demo-update.tar.gz
 If a newly deployed image fails verification, restore the previous image tag and restart:
 
 ```sh
-cd /opt/client-demo
-sudo docker tag client-demo:previous client-demo:local
+cd /opt/rfid-client-web
+sudo docker tag rfid-client-web:previous rfid-client-web:local
 sudo docker compose up -d --no-build
 sudo docker compose ps
 sudo docker compose logs --tail=50 app
@@ -340,7 +340,7 @@ If `.env` or `/etc/nginx/conf.d/default.conf` was changed for the update, restor
 ### Common commands
 
 ```sh
-cd /opt/client-demo
+cd /opt/rfid-client-web
 sudo docker compose ps
 sudo docker compose logs -f app
 sudo docker compose restart app
@@ -357,8 +357,8 @@ sudo systemctl is-enabled docker
 
 | Symptom | Likely Cause | Resolution |
 |---|---|---|
-| `Could not start Keycloak sign-in: fetch failed` / `UNABLE_TO_GET_ISSUER_CERT` | `certs/twca-ca-chain.pem` is missing the full 4-cert TWCA chain (including `TWCA Global Root CA`). | Verify `grep -c 'BEGIN CERTIFICATE' /opt/client-demo/certs/twca-ca-chain.pem` returns `4` and includes `TWCA Global Root CA`, then `sudo docker compose restart app`. |
-| `npm ci` fails with `E401` during `docker compose build` | Missing or unauthorized `/opt/client-demo/.npmrc`, or `docker-buildx` not installed. | Confirm `docker buildx version`, verify `/opt/client-demo/.npmrc` has mode `600`, and test package read with `npm view`. |
+| `Could not start Keycloak sign-in: fetch failed` / `UNABLE_TO_GET_ISSUER_CERT` | `certs/twca-ca-chain.pem` is missing the full 4-cert TWCA chain (including `TWCA Global Root CA`). | Verify `grep -c 'BEGIN CERTIFICATE' /opt/rfid-client-web/certs/twca-ca-chain.pem` returns `4` and includes `TWCA Global Root CA`, then `sudo docker compose restart app`. |
+| `npm ci` fails with `E401` during `docker compose build` | Missing or unauthorized `/opt/rfid-client-web/.npmrc`, or `docker-buildx` not installed. | Confirm `docker buildx version`, verify `/opt/rfid-client-web/.npmrc` has mode `600`, and test package read with `npm view`. |
 | `all predefined address pools have been fully subnetted` | Compose attempted to create a new bridge network. | Ensure `compose.yaml` keeps `network_mode: bridge` so it reuses the default bridge. |
 | `Bind for 0.0.0.0:8080 failed: port is already allocated` | Another service on the VM already uses port `8080`. | Keep `HOST_PORT=18080` (or another free port) in `.env` and match `proxy_pass` in Nginx. |
-| Keycloak error after redirect (`Invalid redirect_uri`) | `OIDC_REDIRECT_URI` does not match `APP_BASE_PATH` or Keycloak client settings. | Verify `OIDC_REDIRECT_URI` ends with `/client-demo/` and `https://pccwmspciap-lab.pouchen.com/client-demo/*` is in Keycloak **Valid Redirect URIs** and **Valid post logout redirect URIs**. |
+| Keycloak error after redirect (`Invalid redirect_uri`) | `OIDC_REDIRECT_URI` does not match `APP_BASE_PATH` or Keycloak client settings. | Verify `OIDC_REDIRECT_URI` ends with `/rfid-client-web/` and `https://pccwmspciap-lab.pouchen.com/rfid-client-web/*` is in Keycloak **Valid Redirect URIs** and **Valid post logout redirect URIs**. |

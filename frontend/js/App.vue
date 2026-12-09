@@ -51,7 +51,7 @@ const readerConnectionLabel = computed(() => ({
 }[connectionStatus.value] || 'Disconnected'));
 
 watch(activePageId, (id) => {
-  document.title = pages.find((page) => page.id === id)?.title || 'Client Demo';
+  document.title = pages.find((page) => page.id === id)?.title || 'RFID Client Web';
 });
 
 function closeReaderSettings(returnFocus = false) {
@@ -196,7 +196,7 @@ async function prepareReaderDisconnect() {
 
         <section v-if="!activePageId" class="menu-empty app-overview" aria-live="polite">
           <div class="menu-empty-content">
-            <p class="eyebrow">RFID PLATFORM · CLIENT DEMO</p>
+            <p class="eyebrow">RFID PLATFORM · RFID CLIENT WEB</p>
             <h1>RFID Reader Client</h1>
             <p>Sign in, connect a TCP RFID reader from the header, then choose a tag workflow. Reader configuration is shared across pages; each page keeps its own activity log.</p>
             <div class="overview-features">

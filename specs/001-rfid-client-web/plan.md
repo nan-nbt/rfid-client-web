@@ -1,4 +1,4 @@
-# As-Built Plan: Client Demo App
+# As-Built Plan: RFID Client Web App
 
 **Status:** Reverse-engineered from the current implementation. This records the implemented architecture; it is not a pending implementation plan.
 

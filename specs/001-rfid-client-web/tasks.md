@@ -1,4 +1,4 @@
-# Baseline Tasks: Client Demo App
+# Baseline Tasks: RFID Client Web App
 
 **Status:** Completed baseline inventory. These checkboxes record the reverse-engineering work captured by `spec.md` and `plan.md`; they are not a queue of implementation tasks.
 

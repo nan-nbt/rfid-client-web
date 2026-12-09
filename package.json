@@ -1,5 +1,5 @@
 {
-  "name": "rfid-reader-client-demo",
+  "name": "rfid-client-web",
   "version": "2.0.0",
   "private": true,
   "type": "module",

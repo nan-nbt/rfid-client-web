@@ -55,7 +55,7 @@ export class AppConfig {
     try { issuer = new URL(this.oidcIssuer); redirectUri = new URL(this.oidcRedirectUri); }
     catch { throw new Error('OIDC_ISSUER and OIDC_REDIRECT_URI must be valid absolute URLs.'); }
     if (!/^\/(?:[A-Za-z0-9_-]+\/)*$/.test(this.basePath)) {
-      throw new Error('APP_BASE_PATH must be / or a slash-delimited path ending with /, such as /client-demo/.');
+      throw new Error('APP_BASE_PATH must be / or a slash-delimited path ending with /, such as /rfid-client-web/.');
     }
     if (issuer.protocol !== 'https:') throw new Error('OIDC_ISSUER must use HTTPS.');
     if (this.oidcUserInfoEndpoint) {

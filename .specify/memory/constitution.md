@@ -1,4 +1,4 @@
-# Client Demo Project Constitution
+# RFID Client Web Project Constitution
 
 ## Principles
 

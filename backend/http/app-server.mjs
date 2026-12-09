@@ -56,7 +56,7 @@ export class AppServer {
 
   listen() {
     this.server.listen(this.config.port, this.config.host, () => {
-      console.log(`RFID client demo listening on http://${this.config.host}:${this.config.port}`);
+      console.log(`RFID Client Web listening on http://${this.config.host}:${this.config.port}`);
     });
     return this.server;
   }

@@ -1,6 +1,6 @@
-# RFID Reader Client Demo
+# RFID Client Web
 
-A Vue browser UI and local server for the RFID API documented in [`docs/rfidapi.md`](docs/rfidapi.md). Its as-built specification lives in [`specs/001-client-demo-app/`](specs/001-client-demo-app/spec.md); the Vue migration is recorded in [`specs/002-vue-frontend/`](specs/002-vue-frontend/spec.md). Project principles are in [`.specify/memory/constitution.md`](.specify/memory/constitution.md).
+A Vue browser UI and local server for the RFID API documented in [`docs/rfidapi.md`](docs/rfidapi.md). Its as-built specification lives in [`specs/001-rfid-client-web/`](specs/001-rfid-client-web/spec.md); the Vue migration is recorded in [`specs/002-vue-frontend/`](specs/002-vue-frontend/spec.md). Project principles are in [`.specify/memory/constitution.md`](.specify/memory/constitution.md).
 
 ## Project structure
 

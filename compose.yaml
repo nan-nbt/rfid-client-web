@@ -6,7 +6,7 @@ services:
         VITE_BASE_PATH: ${APP_BASE_PATH:-/}
       secrets:
         - npmrc
-    image: client-demo:local
+    image: rfid-client-web:local
     network_mode: bridge
     env_file:
       - .env

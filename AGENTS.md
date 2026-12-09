@@ -1,6 +1,6 @@
 # Repository instructions
 
-Follow these rules for all changes in this repository. Project principles are in [`.specify/memory/constitution.md`](.specify/memory/constitution.md); the application spec and as-built plan are in [`specs/001-client-demo-app/`](specs/001-client-demo-app/spec.md); the RFID API contract is [`docs/rfidapi.md`](docs/rfidapi.md).
+Follow these rules for all changes in this repository. Project principles are in [`.specify/memory/constitution.md`](.specify/memory/constitution.md); the application spec and as-built plan are in [`specs/001-rfid-client-web/`](specs/001-rfid-client-web/spec.md); the RFID API contract is [`docs/rfidapi.md`](docs/rfidapi.md).
 
 ## Project structure
 
@@ -33,7 +33,7 @@ Follow these rules for all changes in this repository. Project principles are in
 
 ## Documentation and delivery
 
-- Update `specs/001-client-demo-app/spec.md` and its as-built `plan.md` when application behavior or architecture changes.
+- Update `specs/001-rfid-client-web/spec.md` and its as-built `plan.md` when application behavior or architecture changes.
 - Update `docs/rfidapi.md` only when the documented upstream RFID API contract changes; keep app-specific behavior in the project specification.
 - Keep `.env.example` complete and secret-free whenever configuration changes.
 - Keep `README.md` focused on setup and a short project overview; link to detailed specifications instead of duplicating them.
