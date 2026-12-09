@@ -196,8 +196,8 @@ async function prepareReaderDisconnect() {
 
         <section v-if="!activePageId" class="menu-empty app-overview" aria-live="polite">
           <div class="menu-empty-content">
-            <p class="eyebrow">RFID PLATFORM · RFID CLIENT WEB</p>
-            <h1>RFID Reader Client</h1>
+            <p class="eyebrow">RFID PLATFORM</p>
+            <h1>RFID Client Web</h1>
             <p>Sign in, connect a TCP RFID reader from the header, then choose a tag workflow. Reader configuration is shared across pages; each page keeps its own activity log.</p>
             <div class="overview-features">
               <article><span class="overview-icon">01</span><div><h2>Shared reader configuration</h2><p>Set the reader IP, port, and RF power once. The same connection is available to both workflows.</p></div></article>
