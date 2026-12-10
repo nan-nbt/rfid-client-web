@@ -99,7 +99,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .sidebar-version { margin-left: auto; padding: 3px 6px; border: 1px solid #e5e9ef; border-radius: 5px; background: #f8f9fb; color: #687586; font-size: 9px; font-weight: 650; letter-spacing: .2px; }
 
 .shell { height: 100%; min-height: 0; flex: 1; min-width: 0; width: 100%; margin: 0; padding: 0; }
-.main-content-card { display: flex; height: 100%; min-height: 0; flex-direction: column; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; background: var(--card); }
+.main-content-card { display: flex; height: 100%; min-height: 0; flex-direction: column; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; border-radius: 0; background: var(--card); }
 .main-card-header {
   position: sticky;
   z-index: 20;
@@ -228,6 +228,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .placeholder-page-card > p:last-child { margin: 8px 0 0; color: var(--muted); font-size: 11px; }
 
 .card { border: 1px solid var(--line); border-radius: 12px; background: var(--card); box-shadow: 0 3px 12px #1e34450a; }
+.main-content-card.card { border-radius: 0; }
 .connection-card, .workspace, .log-card { margin: 0 0 var(--card-gap); }
 .connection-card { --connection-card-pad-y: 18px; --connection-card-pad-x: 20px; padding: var(--connection-card-pad-y) var(--connection-card-pad-x); container: reader-configuration / inline-size; }
 .section-heading, .log-heading { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
