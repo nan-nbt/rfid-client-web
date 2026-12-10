@@ -28,6 +28,7 @@ const massBatchAutomatic = ref(false);
 const gateReading = ref(false);
 const readerSettingsOpen = ref(false);
 const readerSessionControl = ref(null);
+const readerSessionDrawer = ref(null);
 const readerSessionTrigger = ref(null);
 const sidebarHidden = ref(true);
 const menuTabs = ref(null);
@@ -60,7 +61,9 @@ function closeReaderSettings(returnFocus = false) {
 }
 
 function closeReaderSettingsOnOutsideClick(event) {
-  if (readerSettingsOpen.value && !readerSessionControl.value?.contains(event.target)) closeReaderSettings();
+  if (readerSettingsOpen.value
+    && !readerSessionControl.value?.contains(event.target)
+    && !readerSessionDrawer.value?.contains(event.target)) closeReaderSettings();
 }
 
 function closeReaderSettingsOnEscape(event) {
@@ -169,41 +172,15 @@ async function prepareReaderDisconnect() {
             </div>
           </div>
 
-          <div ref="readerSessionControl" class="reader-session-header-control">
-            <button ref="readerSessionTrigger" class="reader-session-trigger" type="button" :aria-expanded="String(readerSettingsOpen)" aria-controls="readerSessionPopover" :aria-label="`Reader connection settings, ${readerConnectionLabel}`" @click="readerSettingsOpen = !readerSettingsOpen">
-              <span>Configurations</span>
-              <span class="reader-session-trigger-caret" aria-hidden="true">{{ readerSettingsOpen ? '▴' : '▾' }}</span>
-            </button>
-            <Transition name="header-popover">
-            <div id="readerSessionPopover" v-show="readerSettingsOpen" class="reader-session-popover">
-              <div class="reader-session-popover-heading">
-                <h2>Reader connection</h2>
-                <p>Manage the shared TCP reader connection and RF power for all workflows.</p>
-              </div>
-              <ReaderSession
-                v-model:connection-id="connectionId"
-                :request="readerRequest"
-                :operation-busy="readerSessionBusy || massBatchBusy || gateBusy"
-                :automatic-running="massBatchAutomatic || gateReading"
-                session-storage-key="gate-authorization-reader-session"
-                :before-disconnect="prepareReaderDisconnect"
-                @update:connection-state="connectionStatus = $event"
-                @operation-change="readerSessionBusy = $event"
-                @log="readerLog"
-              />
-              <ActivityLog :entries="readerEntries" @clear="clearReaderLog" />
-              <p class="reader-activity-note"><span class="note-icon" aria-hidden="true">i</span><span>Reader connection activity is shared across pages.</span></p>
-            </div>
-            </Transition>
-          </div>
-          <UserMenu :reader-connection-status="connectionStatus" :reader-connection-label="readerConnectionLabel" />
+          <UserMenu />
         </header>
 
+        <div class="main-frame-content">
         <section v-if="!activePageId" class="menu-empty app-overview" aria-live="polite">
           <div class="menu-empty-content">
             <p class="eyebrow">RFID PLATFORM</p>
             <h1>RFID Client Web</h1>
-            <p>Sign in, connect a TCP RFID reader from the header, then choose a tag workflow. Reader configuration is shared across pages; each page keeps its own activity log.</p>
+            <p>Sign in, connect a TCP RFID reader from the Configuration control, then choose a tag workflow. Reader configuration is shared across pages; each page keeps its own activity log.</p>
             <div class="overview-features">
               <article><span class="overview-icon">01</span><div><h2>Shared reader configuration</h2><p>Set the reader IP, port, and RF power once. The same connection is available to both workflows.</p></div></article>
               <article><span class="overview-icon">02</span><div><h2>Mass Batch Initialize Tag</h2><p>Automatically initialize eligible tags with a zero EPC, or manually read, select, and write tags.</p></div></article>
@@ -242,6 +219,46 @@ async function prepareReaderDisconnect() {
             <p>This page is ready for a future feature.</p>
           </div>
         </section>
+        </div>
+
+        <Transition name="reader-drawer">
+          <section ref="readerSessionDrawer" id="readerSessionPopover" v-show="readerSettingsOpen" class="reader-session-drawer" aria-label="Reader connection settings">
+            <div class="reader-session-drawer-heading">
+              <div class="reader-session-popover-heading">
+                <h2>Reader connection</h2>
+                <p>Manage the shared TCP reader connection and RF power for all workflows.</p>
+              </div>
+              <button class="reader-session-drawer-close" type="button" aria-label="Close reader configuration" title="Close configuration" @click.stop="closeReaderSettings(true)">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+              </button>
+            </div>
+            <ReaderSession
+              v-model:connection-id="connectionId"
+              :request="readerRequest"
+              :operation-busy="readerSessionBusy || massBatchBusy || gateBusy"
+              :automatic-running="massBatchAutomatic || gateReading"
+              session-storage-key="gate-authorization-reader-session"
+              :before-disconnect="prepareReaderDisconnect"
+              @update:connection-state="connectionStatus = $event"
+              @operation-change="readerSessionBusy = $event"
+              @log="readerLog"
+            />
+            <ActivityLog :entries="readerEntries" @clear="clearReaderLog" />
+            <p class="reader-activity-note"><span class="note-icon" aria-hidden="true">i</span><span>Reader connection activity is shared across pages.</span></p>
+          </section>
+        </Transition>
+
+        <div ref="readerSessionControl" class="reader-session-header-control">
+          <span class="global-reader-status" role="status" aria-live="polite">
+            <span class="global-reader-status-dot" :data-state="connectionStatus" aria-hidden="true"></span>
+            <span>{{ readerConnectionLabel }}</span>
+          </span>
+          <button ref="readerSessionTrigger" class="reader-session-trigger" type="button" :aria-expanded="String(readerSettingsOpen)" aria-controls="readerSessionPopover" :aria-label="`Reader connection settings, ${readerConnectionLabel}`" @click="readerSettingsOpen = !readerSettingsOpen">
+            <svg class="reader-session-trigger-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.6 2.5h4.8l.65 2.15c.5.18.98.38 1.42.62l2.1-.82 2.4 4.15-1.62 1.57c.06.52.06 1.04 0 1.56l1.62 1.57-2.4 4.15-2.1-.82c-.44.24-.92.44-1.42.62l-.65 2.15H9.6l-.65-2.15a7.5 7.5 0 0 1-1.42-.62l-2.1.82-2.4-4.15 1.62-1.57a6.8 6.8 0 0 1 0-1.56L3.03 8.6l2.4-4.15 2.1.82c.44-.24.92-.44 1.42-.62L9.6 2.5Z"/><circle cx="12" cy="10.95" r="2.55"/></svg>
+            <span>Configurations</span>
+            <span class="reader-session-trigger-caret" aria-hidden="true">{{ readerSettingsOpen ? '▾' : '▴' }}</span>
+          </button>
+        </div>
       </div>
     </main>
   </div>

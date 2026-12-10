@@ -14,8 +14,9 @@
 - `backend/http/` routes requests, handles auth and API responses, and serves the built frontend bundle with path containment.
 - `backend/services/` implements Keycloak OIDC, in-memory app sessions, RFID service-account token caching, and RFID API calls.
 - `frontend/index.html` is the Vite entry; `frontend/styles.css` defines the shared design system; `frontend/js/` contains Vue components and composables; `frontend/dist/` contains generated assets served by Node.
-- `frontend/js/components/ReaderSession.vue` provides the single shared connection and RF power card in the application header, with tab-scoped session restoration and a pre-disconnect cleanup hook for both reader workflows.
+- `frontend/js/components/ReaderSession.vue` provides the single shared connection and RF power card in an animated bottom panel toggled by a gear control at the bottom of the main frame, beside the global connection status, with tab-scoped session restoration and a pre-disconnect cleanup hook for both reader workflows.
 - `frontend/js/components/SidebarNavigation.vue` renders the sidebar sections as independently collapsible navigation groups, expanded by default.
+- `frontend/js/components/UserMenu.vue` provides the signed-in user menu, account profile and contact dialogs, and theme preferences.
 - `frontend/js/components/GateAuthorizationPage.vue` implements the Gate Authorization Tag workflow using the app-wide connection ID and browser API client; Written mode selects each TID+EPC record with a TID mask, writes the EPC, then clears the TID selector. RFID operations remain behind the existing authenticated server proxy.
 - `docs/rfidapi.md` records the upstream API contract; `spec.md` records application requirements and behavior.
 

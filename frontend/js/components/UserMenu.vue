@@ -9,16 +9,13 @@ const PROFILE_FIELDS = [
   ['Employee Type', 'employeetype']
 ];
 
-defineProps({
-  readerConnectionStatus: { type: String, default: 'disconnected' },
-  readerConnectionLabel: { type: String, default: 'Disconnected' }
-});
-
 const userName = ref('Signed in');
 const profile = ref(null);
 const menuOpen = ref(false);
 const selectedTheme = ref('system');
 const dialog = ref(null);
+const contactDialog = ref(null);
+const helpDialog = ref(null);
 const trigger = ref(null);
 const themePreferenceKey = 'rfid-client-theme';
 const baseUrl = import.meta.env.BASE_URL;
@@ -95,6 +92,20 @@ function openProfile() {
   dialog.value?.showModal();
 }
 
+function openContact() {
+  closeMenu();
+  contactDialog.value?.showModal();
+}
+
+function openHelp() {
+  closeMenu();
+  helpDialog.value?.showModal();
+}
+
+function closeDialog(dialogElement) {
+  if (dialogElement?.open) dialogElement.close();
+}
+
 onMounted(() => {
   let savedTheme = 'system';
   try {
@@ -118,10 +129,6 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="user-session">
-    <span class="global-reader-status" role="status" aria-live="polite">
-      <span class="global-reader-status-dot" :data-state="readerConnectionStatus" aria-hidden="true"></span>
-      <span>{{ readerConnectionLabel }}</span>
-    </span>
     <div class="user-menu">
       <button
         ref="trigger"
@@ -131,6 +138,7 @@ onBeforeUnmount(() => {
         aria-controls="userMenuPanel"
         @click="menuOpen = !menuOpen"
       >
+        <svg class="user-menu-avatar-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.2"/><path d="M5.5 20c.6-3.5 2.8-5.3 6.5-5.3s5.9 1.8 6.5 5.3"/></svg>
         <span class="user-menu-name">{{ userName }}</span>
         <span class="user-menu-caret" aria-hidden="true">▾</span>
       </button>
@@ -138,7 +146,7 @@ onBeforeUnmount(() => {
       <div v-if="menuOpen" id="userMenuPanel" class="user-menu-panel">
         <button class="user-menu-item" type="button" aria-haspopup="dialog" @click="openProfile">
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5.5 20c.6-3.5 2.8-5.3 6.5-5.3s5.9 1.8 6.5 5.3"/></svg>
-          <span>Profile</span>
+          <span>Account</span>
         </button>
         <label class="theme-control" for="themeSelect">
           <span class="theme-control-label">
@@ -151,6 +159,14 @@ onBeforeUnmount(() => {
             <option value="dark">Dark</option>
           </select>
         </label>
+        <button class="user-menu-item" type="button" aria-haspopup="dialog" @click="openContact">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 13v-2a9 9 0 0 1 18 0v2"/><path d="M5.5 13H5a2 2 0 0 0-2 2v2a2 2 0 0 0 2 2h.5zM18.5 13h.5a2 2 0 0 1 2 2v2a2 2 0 0 1-2 2h-.5z"/><path d="M18 19a6 6 0 0 1-6 3"/></svg>
+          <span>Support contact</span>
+        </button>
+        <button class="user-menu-item" type="button" aria-haspopup="dialog" @click="openHelp">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9a2.5 2.5 0 1 1 4.2 1.8c-1 .9-1.8 1.2-1.8 2.7M12 17h.01"/></svg>
+          <span>Help</span>
+        </button>
         <form method="post" :action="`${baseUrl}auth/logout`">
           <button class="user-menu-item" type="submit">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 5H5v14h5M14 8l4 4-4 4M8 12h10"/></svg>
@@ -162,11 +178,11 @@ onBeforeUnmount(() => {
     </div>
   </div>
 
-  <dialog ref="dialog" class="profile-dialog" aria-labelledby="profileHeading" @click.self="dialog.close()">
+  <dialog ref="dialog" class="profile-dialog" aria-labelledby="profileHeading" @click.self="closeDialog(dialog)">
     <div class="profile-dialog-content">
       <div class="profile-dialog-header">
-        <div><p class="eyebrow">ACCOUNT</p><h2 id="profileHeading">Profile</h2><p class="profile-subtitle">Your account information from IAM</p></div>
-        <button class="profile-close" type="button" aria-label="Close profile" @click="dialog.close()">×</button>
+        <div><p class="eyebrow">ACCOUNT</p><h2 id="profileHeading">Account</h2><p class="profile-subtitle">Your account information from IAM</p></div>
+        <button class="profile-close" type="button" aria-label="Close profile" title="Close" @click.stop="closeDialog(dialog)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
       </div>
       <div class="profile-details" aria-live="polite">
         <div v-for="row in profileRows" :key="row.label" class="profile-item">
@@ -174,6 +190,35 @@ onBeforeUnmount(() => {
           <div class="profile-value" :title="row.value">{{ row.value }}</div>
         </div>
       </div>
+    </div>
+  </dialog>
+
+  <dialog ref="contactDialog" class="profile-dialog contact-dialog" aria-labelledby="contactHeading" @click.self="closeDialog(contactDialog)">
+    <div class="profile-dialog-content">
+      <div class="profile-dialog-header">
+        <div><p class="eyebrow">CONTACT</p><h2 id="contactHeading">Contact Information</h2><p class="profile-subtitle">RFID Client Web support contact</p></div>
+        <button class="profile-close" type="button" aria-label="Close contact information" title="Close" @click.stop="closeDialog(contactDialog)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+      </div>
+      <div class="profile-details">
+        <div class="profile-item"><div class="profile-label">Name</div><div class="profile-value">Anan IT</div></div>
+        <div class="profile-item"><div class="profile-label">Group</div><div class="profile-value">PCM-IT</div></div>
+        <div class="profile-item"><div class="profile-label">Email</div><div class="profile-value"><a class="contact-email" href="mailto:anan.it@pci.co.id">anan.it@pci.co.id</a></div></div>
+        <div class="profile-item"><div class="profile-label">Extension</div><div class="profile-value">120-3053</div></div>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog ref="helpDialog" class="profile-dialog help-dialog" aria-labelledby="helpHeading" @click.self="closeDialog(helpDialog)">
+    <div class="profile-dialog-content">
+      <div class="profile-dialog-header">
+        <div><p class="eyebrow">HELP</p><h2 id="helpHeading">Quick start</h2><p class="profile-subtitle">Connect a reader and choose a workflow</p></div>
+        <button class="profile-close" type="button" aria-label="Close help" title="Close" @click.stop="closeDialog(helpDialog)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+      </div>
+      <ol class="help-steps">
+        <li><strong>Connect a reader.</strong> Use the gear Configuration control at the bottom of the main frame to enter the reader IP and port, then connect.</li>
+        <li><strong>Choose a workflow.</strong> Open Mass Batch Initialize Tag to initialize eligible tags, or Gate Authorization Tag to read inventory and manage gate permissions.</li>
+        <li><strong>Review activity.</strong> Each workflow has its own activity log. Reader connection activity is shared in the Configuration panel.</li>
+      </ol>
     </div>
   </dialog>
 </template>

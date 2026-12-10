@@ -128,7 +128,7 @@ defineEmits(['open-page']);
     <div class="sidebar-footer">
       <span class="sidebar-status-dot"></span>
       <span>RFID API client</span>
-      <span class="sidebar-version" aria-label="Version 2.0.0">v2.0.0</span>
+      <span class="sidebar-version" aria-label="Version 3.0.0">v3.0.0</span>
     </div>
   </aside>
 </template>

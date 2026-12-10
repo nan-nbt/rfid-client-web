@@ -71,15 +71,16 @@ Supported RFID operations and parameter contracts are specified in [`rfidapi.md`
 
 ## Browser features
 
-- **Reader session:** a single header menu accepts a reader IP and port, uses one Connect/Disconnect button according to connection state, displays the returned connection ID, controls reader RF power, and disconnects. The same connection ID is shared by both reader workflows.
-- The active session ID appears in the Reader Session menu; its header trigger keeps the connection status dot without a separate status pill.
+- **Reader session:** a gear Configuration toggle at the bottom of the main frame sits beside the global connection status and opens a smoothly animated, layered panel. The panel accepts a reader IP and port, uses one Connect/Disconnect button according to connection state, displays the returned connection ID, controls reader RF power, and disconnects. The same connection ID is shared by both reader workflows.
+- The active session ID appears in the Reader Session panel.
 - **Automatic initialization:** repeatedly reads inventory; validates TID/EPC byte strings; skips invalid, already-zero, duplicate, and previously processed TID+EPC pairs; selects each eligible tag by TID; writes the 24-zero EPC; and clears the TID mask after each batch. The count advances only after a successful write. A mask-clear failure stops automatic mode.
 - **Gate Authorization Tag:** uses the shared header reader session and provides four authorization switches and Read Only/Written inventory modes. It displays 20-hex RFID Code values and the final four EPC characters, supports clearing the inventory table, and includes the shared Activity Log card with its clear function. Written mode maps switch values bottom-to-top as All Prohibited, Entrance Gate, Development Center, and Sample Room, processes inventory by TID+EPC, skips tags already carrying the selected suffix, and uses a TID mask to target each remaining tag before writing. It preserves the first 20 EPC characters and clears the TID selector after each write. A write error stops automatic scanning to avoid replaying a possibly completed write. See [`specs/004-gate-authorization-tag/spec.md`](../004-gate-authorization-tag/spec.md).
 - **Manual tools:** inventory read, one-EPC write, set mask, and clear mask. Memory-bank offsets and input constraints follow the RFID API guide.
 - **Activity logs:** Reader Session, Mass Batch Initialize Tag, and Gate Authorization Tag each have a separate log of recent API calls and browser-side results in reverse chronological order, up to 150 entries. Clearing one log does not change the others.
 - **Navigation:** sidebar sections can be independently collapsed or expanded from their headings; both sections start expanded. Menu pages can be opened as tabs and closed with keyboard controls.
 - **Theme:** System, Light, and Dark options; preference is stored in browser local storage when available.
-- **Profile:** reads the authenticated account data from `/auth/me` and renders the five supported fields in a dialog.
+- **Account:** reads the authenticated account data from `/auth/me` and renders the five supported fields in a dialog.
+- **Contact information and help:** the signed-in user menu includes Support contact and Help items below Theme. Support contact opens the contact details dialog; Help opens a quick-start dialog for reader setup, workflows, and activity logs.
 
 ## Configuration reference
 
@@ -127,7 +128,7 @@ The config loader supports simple `KEY=value` lines and single- or double-quoted
 | `frontend/js/App.vue` | Top-level page composition, navigation tabs, reader session state, and API client wiring. |
 | `frontend/js/composables/use-api-client.js` | Browser-to-backend requests and bounded activity state; App creates separate instances for Reader Session and each feature page. |
 | `frontend/js/components/SidebarNavigation.vue` | Sidebar navigation and page selection. |
-| `frontend/js/components/UserMenu.vue` | Signed-in user menu, profile dialog, and theme preferences. |
+| `frontend/js/components/UserMenu.vue` | Signed-in user menu, profile and contact dialogs, and theme preferences. |
 | `frontend/js/components/ReaderSession.vue` | Reader connection, disconnection, and RF power controls. |
 | `frontend/js/components/MassBatchPage.vue` | Automatic initialization, manual inventory/mask/write tools, and activity log composition. |
 | `frontend/js/components/GateAuthorizationPage.vue` | Separate reader connection, gate authorization switches, inventory display, and read/write modes. |
