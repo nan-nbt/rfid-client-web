@@ -33,7 +33,8 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 [hidden] { display: none !important; }
 
 .app-layout { display: flex; height: 100vh; height: 100dvh; min-height: 0; }
-.app-layout.sidebar-hidden .sidebar { display: none; }
+.sidebar { transition: flex-basis 220ms ease, width 220ms ease, padding 220ms ease, border-color 220ms ease, opacity 160ms ease, transform 220ms ease; }
+.app-layout.sidebar-hidden .sidebar { flex-basis: 0; width: 0; padding-right: 0; padding-left: 0; overflow: hidden; border-right-width: 0; opacity: 0; transform: translateX(-12px); pointer-events: none; }
 .sidebar {
   position: sticky;
   top: 0;
@@ -206,6 +207,8 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 
 .menu-page { padding: 12px; }
+.menu-page-active { animation: menu-page-enter 180ms ease both; }
+@keyframes menu-page-enter { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
 .menu-empty { display: grid; min-height: 190px; margin: 12px; place-items: center; border: 1px dashed var(--line-strong); border-radius: 12px; background: var(--surface); text-align: center; }
 .menu-empty-content { padding: 22px; }
 .menu-empty h2 { margin: 0; color: #263445; font-size: 16px; }
@@ -384,7 +387,8 @@ footer span { padding: 0 4px; color: #c1c8ce; }
 
 @media (max-width: 900px) {
   .app-layout { flex-direction: column; }
-  .sidebar { position: static; width: 100%; height: auto; max-height: 38%; flex: none; gap: 10px; padding: 10px 14px; border-right: 0; border-bottom: 1px solid var(--line); }
+  .sidebar { position: static; width: 100%; height: auto; max-height: 38%; flex: none; gap: 10px; padding: 10px 14px; border-right: 0; border-bottom: 1px solid var(--line); transition: max-height 220ms ease, padding 220ms ease, border-color 220ms ease, opacity 160ms ease, transform 220ms ease; }
+  .app-layout.sidebar-hidden .sidebar { width: 100%; height: 0; max-height: 0; padding-top: 0; padding-bottom: 0; border-bottom-width: 0; }
   .sidebar-brand { padding: 0; }
   .sidebar-logo { width: 32px; height: 32px; }
   .sidebar-nav { display: grid; grid-template-columns: minmax(145px, .65fr) minmax(0, 1.35fr); align-items: start; gap: 12px; }
@@ -571,3 +575,8 @@ footer span { padding: 0 4px; color: #c1c8ce; }
 :root[data-resolved-theme="dark"] .log-entry { border-color: #303e4d; }
 :root[data-resolved-theme="dark"] .log-kind { color: #c3ced9; }
 :root[data-resolved-theme="dark"] .log-empty { color: #9eacba; }
+
+@media (prefers-reduced-motion: reduce) {
+  .sidebar,
+  .menu-page-active { transition-duration: 1ms !important; animation-duration: 1ms !important; }
+}

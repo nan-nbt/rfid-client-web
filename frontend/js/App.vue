@@ -135,7 +135,7 @@ async function prepareReaderDisconnect() {
 
 <template>
   <div class="app-layout" :class="{ 'sidebar-hidden': sidebarHidden }">
-    <SidebarNavigation :pages="pages" :active-page-id="activePageId" @open-page="openPage" />
+    <SidebarNavigation :pages="pages" :active-page-id="activePageId" :inert="sidebarHidden" @open-page="openPage" />
 
     <main class="shell" id="mainContent">
       <div class="main-content-card card">
@@ -212,6 +212,7 @@ async function prepareReaderDisconnect() {
           :id="`menuPage-${page.id}`"
           :key="page.id"
           class="menu-page"
+          :class="{ 'menu-page-active': activePageId === page.id && openPageIds.includes(page.id) }"
           :aria-label="`${page.title} page`"
           role="tabpanel"
           :hidden="activePageId !== page.id || !openPageIds.includes(page.id)"
