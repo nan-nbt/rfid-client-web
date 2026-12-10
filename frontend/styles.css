@@ -196,6 +196,9 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .reader-session-trigger:hover, .reader-session-trigger[aria-expanded="true"] { border-color: #c9d5e3; background: #f7f9fc; color: #204fae; }
 .reader-session-trigger-caret { color: #8793a0; font-size: 10px; }
 .reader-session-popover { position: absolute; z-index: 35; top: calc(100% + 4px); right: 0; display: grid; gap: var(--card-gap); width: min(900px, calc(100vw - 500px)); max-height: calc(100dvh - 76px); overflow: auto; padding: var(--card-gap); border: 1px solid var(--line); border-radius: 13px; background: var(--card); box-shadow: 0 16px 42px #18283c2e; }
+.reader-session-popover-heading h2 { margin: 0; color: var(--ink); font-size: 16px; font-weight: 650; }
+.reader-session-popover-heading p { margin: 5px 0 0; color: var(--muted); font-size: 11px; line-height: 1.5; }
+.reader-activity-note { display: flex; align-items: flex-start; gap: 8px; margin: -2px 0 0; color: var(--muted); font-size: 10px; line-height: 1.5; }
 .reader-session-popover .connection-card { margin: 0; box-shadow: none; }
 .reader-session-popover .log-card { margin: 0; }
 @media (prefers-reduced-motion: reduce) {

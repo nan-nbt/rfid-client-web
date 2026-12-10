@@ -176,6 +176,10 @@ async function prepareReaderDisconnect() {
             </button>
             <Transition name="header-popover">
             <div id="readerSessionPopover" v-show="readerSettingsOpen" class="reader-session-popover">
+              <div class="reader-session-popover-heading">
+                <h2>Reader connection</h2>
+                <p>Manage the shared TCP reader connection and RF power for all workflows.</p>
+              </div>
               <ReaderSession
                 v-model:connection-id="connectionId"
                 :request="readerRequest"
@@ -188,6 +192,7 @@ async function prepareReaderDisconnect() {
                 @log="readerLog"
               />
               <ActivityLog :entries="readerEntries" @clear="clearReaderLog" />
+              <p class="reader-activity-note"><span class="note-icon" aria-hidden="true">i</span><span>Reader connection activity is shared across pages.</span></p>
             </div>
             </Transition>
           </div>
