@@ -79,6 +79,7 @@ Supported RFID operations and parameter contracts are specified in [`rfidapi.md`
 - **Activity logs:** Reader Session, Mass Batch Initialize Tag, and Gate Authorization Tag each have a separate log of recent API calls and browser-side results in reverse chronological order, up to 150 entries. Clearing one log does not change the others.
 - **Navigation:** sidebar sections can be independently collapsed or expanded from their headings; both sections start expanded. Menu pages can be opened as tabs and closed with keyboard controls.
 - **Theme:** System, Light, and Dark options; preference is stored in browser local storage when available.
+- **Language:** English, Bahasa Indonesia, and Simplified Chinese are selectable below Theme in the signed-in user menu. The selection is saved in browser local storage and applies to navigation, reader controls, workflows, help, and activity-log labels.
 - **Account:** reads the authenticated account data from `/auth/me` and renders the five supported fields in a dialog.
 - **Contact information and help:** the signed-in user menu includes Support contact and Help items below Theme. Support contact opens the contact details dialog; Help opens a quick-start dialog for reader setup, workflows, and activity logs.
 

@@ -1,5 +1,6 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue';
+import { translate } from '../composables/use-language.js';
 
 const props = defineProps({
   connectionId: { type: String, default: '' },
@@ -18,11 +19,12 @@ const readerPower = ref('20');
 const persistPower = ref(false);
 const connecting = ref(false);
 const busy = ref(false);
-const powerStatus = ref('Connect a reader to change RF power.');
+const powerStatus = ref(translate('Connect a reader to change RF power.'));
+const displayPowerStatus = computed(() => translate(powerStatus.value));
 
 const connectionState = computed(() => connecting.value ? 'connecting' : props.connectionId ? 'connected' : 'disconnected');
-const connectionLabel = computed(() => connecting.value ? 'Connecting…' : props.connectionId ? 'Connected' : 'Disconnected');
-const sessionLabel = computed(() => props.connectionId ? `Session ${props.connectionId}` : 'App authentication · no active session');
+const connectionLabel = computed(() => translate(connecting.value ? 'Connecting…' : props.connectionId ? 'Connected' : 'Disconnected'));
+const sessionLabel = computed(() => props.connectionId ? `${translate('Session')} ${props.connectionId}` : translate('App authentication · no active session'));
 
 function persistSession(connectionId) {
   if (!props.sessionStorageKey) return;
@@ -93,7 +95,7 @@ async function disconnectReader() {
     emit('update:connectionId', '');
     emit('update:connectionState', 'disconnected');
     persistSession('');
-    powerStatus.value = 'Connect a reader to change RF power.';
+    powerStatus.value = translate('Connect a reader to change RF power.');
     emit('log', 'INFO', 'Reader disconnected.');
   } catch (error) {
     emit('update:connectionState', 'connected');
@@ -117,12 +119,12 @@ async function applyPower(event) {
   const save = persistPower.value;
   busy.value = true;
   emit('operation-change', true);
-  powerStatus.value = 'Applying RF power setting…';
+    powerStatus.value = translate('Applying RF power setting…');
   try {
     const result = await props.request('POST', 'power', { connectionId: props.connectionId, power, save });
-    powerStatus.value = result?.data?.message || `Reader power set to ${result?.data?.power ?? power}${save ? ' and saved' : ''}.`;
+    powerStatus.value = result?.data?.message || `${translate('Reader power set to')} ${result?.data?.power ?? power}${save ? ` ${translate('and saved')}` : ''}.`;
   } catch (error) {
-    powerStatus.value = `Could not update RF power: ${error.message}`;
+    powerStatus.value = `${translate('Could not update RF power:')} ${error.message}`;
     emit('log', 'CLIENT', error.message, false);
   } finally {
     busy.value = false;
@@ -132,24 +134,24 @@ async function applyPower(event) {
 </script>
 
 <template>
-  <section class="connection-card card" aria-labelledby="connectionHeading">
+    <section class="connection-card card" aria-labelledby="connectionHeading">
     <div class="section-heading">
-      <div><p class="eyebrow" id="connectionHeading">READER CONFIGURATION</p></div>
+      <div><p class="eyebrow" id="connectionHeading">{{ translate('Reader configuration') }}</p></div>
       <span class="session-id">{{ sessionLabel }}</span>
     </div>
     <div class="reader-settings-grid">
       <section class="connection-settings" aria-labelledby="connectionSettingsHeading">
         <div class="settings-heading">
-          <h3 id="connectionSettingsHeading">Connection settings</h3>
-          <p>Connect using the reader IP address and port.</p>
+          <h3 id="connectionSettingsHeading">{{ translate('Connection settings') }}</h3>
+          <p>{{ translate('Connect using the reader IP address and port.') }}</p>
         </div>
         <form class="connection-grid" @submit.prevent="connectReader">
           <label class="field">
-            <span>Reader IP</span>
+            <span>{{ translate('Reader IP') }}</span>
             <input v-model="readerIp" type="text" placeholder="192.0.2.10" required :disabled="Boolean(connectionId) || connecting" />
           </label>
           <label class="field port-field">
-            <span>Port</span>
+            <span>{{ translate('Port') }}</span>
             <input v-model="readerPort" type="number" min="1" max="65535" required :disabled="Boolean(connectionId) || connecting" />
           </label>
           <div class="connection-actions">
@@ -157,29 +159,29 @@ async function applyPower(event) {
               class="button button-primary"
               :type="connectionId ? 'button' : 'submit'"
               @click="connectionId && disconnectReader()"
-            >{{ connectionId ? 'Disconnect' : 'Connect' }}</button>
+            >{{ translate(connectionId ? 'Disconnect' : 'Connect') }}</button>
           </div>
         </form>
-        <p class="settings-note"><span class="note-icon" aria-hidden="true">i</span><span>Sign-in is managed by Keycloak. RFID API calls use the app's service account.</span></p>
+        <p class="settings-note"><span class="note-icon" aria-hidden="true">i</span><span>{{ translate("Sign-in is managed by Keycloak. RFID API calls use the app's service account.") }}</span></p>
       </section>
       <div class="settings-divider" role="presentation"></div>
       <section class="power-settings" aria-labelledby="powerHeading">
         <div class="settings-heading">
-          <h3 id="powerHeading">RF power settings</h3>
-          <p>Set reader RF power from 0 to 30.</p>
+          <h3 id="powerHeading">{{ translate('RF power settings') }}</h3>
+          <p>{{ translate('Set reader RF power from 0 to 30.') }}</p>
         </div>
         <form class="power-grid" @submit.prevent="applyPower">
           <label class="field power-level-field">
-            <span>Power level</span>
+            <span>{{ translate('Power level') }}</span>
             <input v-model="readerPower" type="number" min="0" max="30" step="1" required :disabled="!connectionId || busy || operationBusy || automaticRunning" />
           </label>
           <label class="power-persist-field">
             <input v-model="persistPower" type="checkbox" :disabled="!connectionId || busy || operationBusy || automaticRunning" />
-            <span>Persist setting on reader</span>
+            <span>{{ translate('Persist setting on reader') }}</span>
           </label>
-          <button class="button button-primary" type="submit" :disabled="!connectionId || busy || operationBusy || automaticRunning">Apply</button>
+          <button class="button button-primary" type="submit" :disabled="!connectionId || busy || operationBusy || automaticRunning">{{ translate('Apply') }}</button>
         </form>
-        <p class="settings-note" aria-live="polite"><span class="note-icon" aria-hidden="true">i</span><span>{{ powerStatus }}</span></p>
+        <p class="settings-note" aria-live="polite"><span class="note-icon" aria-hidden="true">i</span><span>{{ displayPowerStatus }}</span></p>
       </section>
     </div>
     <span class="sr-only" role="status">{{ connectionLabel }}</span>

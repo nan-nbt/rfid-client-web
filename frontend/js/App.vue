@@ -7,6 +7,7 @@ import ActivityLog from './components/ActivityLog.vue';
 import SidebarNavigation from './components/SidebarNavigation.vue';
 import UserMenu from './components/UserMenu.vue';
 import { useApiClient } from './composables/use-api-client.js';
+import { language, translate } from './composables/use-language.js';
 
 const pages = [
   { id: 'example-1', title: 'Example Menu #1', icon: '1', group: 'configuration' },
@@ -51,8 +52,8 @@ const readerConnectionLabel = computed(() => ({
   disconnecting: 'Disconnecting...'
 }[connectionStatus.value] || 'Disconnected'));
 
-watch(activePageId, (id) => {
-  document.title = pages.find((page) => page.id === id)?.title || 'RFID Client Web';
+watch([activePageId, language], ([id]) => {
+  document.title = translate(pages.find((page) => page.id === id)?.title || 'RFID Client Web');
 });
 
 function closeReaderSettings(returnFocus = false) {
@@ -149,14 +150,14 @@ async function prepareReaderDisconnect() {
             type="button"
             aria-controls="appSidebar"
             :aria-expanded="String(!sidebarHidden)"
-            :aria-label="sidebarHidden ? 'Show navigation' : 'Hide navigation'"
-            :title="sidebarHidden ? 'Show navigation' : 'Hide navigation'"
+            :aria-label="translate(sidebarHidden ? 'Show navigation' : 'Hide navigation')"
+            :title="translate(sidebarHidden ? 'Show navigation' : 'Hide navigation')"
             @click="toggleSidebar"
           >
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
           </button>
 
-          <div ref="menuTabs" class="menu-tabs" role="tablist" aria-label="Open menu pages" @keydown="handleTabKeydown">
+          <div ref="menuTabs" class="menu-tabs" role="tablist" :aria-label="translate('Open menu pages')" @keydown="handleTabKeydown">
             <div v-for="page in openedPages" :key="page.id" class="menu-tab" :class="{ active: activePageId === page.id }" role="presentation">
               <button
                 class="menu-tab-select"
@@ -167,8 +168,8 @@ async function prepareReaderDisconnect() {
                 :aria-controls="`menuPage-${page.id}`"
                 :tabindex="activePageId === page.id ? 0 : -1"
                 @click="openPage(page.id)"
-              >{{ page.title }}</button>
-              <button class="menu-tab-close" type="button" :aria-label="`Close ${page.title}`" :title="`Close ${page.title}`" @click="closePage(page.id)">×</button>
+              >{{ translate(page.title) }}</button>
+              <button class="menu-tab-close" type="button" :aria-label="`${translate('Close')} ${translate(page.title)}`" :title="`${translate('Close')} ${translate(page.title)}`" @click="closePage(page.id)">×</button>
             </div>
           </div>
 
@@ -178,13 +179,13 @@ async function prepareReaderDisconnect() {
         <div class="main-frame-content">
         <section v-if="!activePageId" class="menu-empty app-overview" aria-live="polite">
           <div class="menu-empty-content">
-            <p class="eyebrow">RFID PLATFORM</p>
+            <p class="eyebrow">{{ translate('RFID PLATFORM') }}</p>
             <h1>RFID Client Web</h1>
-            <p>Sign in, connect a TCP RFID reader from the Configuration control, then choose a tag workflow. Reader configuration is shared across pages; each page keeps its own activity log.</p>
+            <p>{{ translate('Sign in, connect a TCP RFID reader from the Configuration control, then choose a tag workflow. Reader configuration is shared across pages; each page keeps its own activity log.') }}</p>
             <div class="overview-features">
-              <article><span class="overview-icon">01</span><div><h2>Shared reader configuration</h2><p>Set the reader IP, port, and RF power once. The same connection is available to both workflows.</p></div></article>
-              <article><span class="overview-icon">02</span><div><h2>Mass Batch Initialize Tag</h2><p>Automatically initialize eligible tags with a zero EPC, or manually read, select, and write tags.</p></div></article>
-              <article><span class="overview-icon">03</span><div><h2>Gate Authorization Tag</h2><p>Set four gate permissions, read inventory without writing, or write the selected authorization value to each detected tag.</p></div></article>
+              <article><span class="overview-icon">01</span><div><h2>{{ translate('Shared reader configuration') }}</h2><p>{{ translate('Set the reader IP, port, and RF power once. The same connection is available to both workflows.') }}</p></div></article>
+              <article><span class="overview-icon">02</span><div><h2>{{ translate('Mass Batch Initialize Tag') }}</h2><p>{{ translate('Automatically initialize eligible tags with a zero EPC, or manually read, select, and write tags.') }}</p></div></article>
+              <article><span class="overview-icon">03</span><div><h2>{{ translate('Gate Authorization Tag') }}</h2><p>{{ translate('Set four gate permissions, read inventory without writing, or write the selected authorization value to each detected tag.') }}</p></div></article>
             </div>
           </div>
         </section>
@@ -195,7 +196,7 @@ async function prepareReaderDisconnect() {
           :key="page.id"
           class="menu-page"
           :class="{ 'menu-page-active': activePageId === page.id && openPageIds.includes(page.id) }"
-          :aria-label="`${page.title} page`"
+          :aria-label="`${translate(page.title)} ${translate('page')}`"
           role="tabpanel"
           :hidden="activePageId !== page.id || !openPageIds.includes(page.id)"
         >
@@ -214,21 +215,21 @@ async function prepareReaderDisconnect() {
           </template>
           <GateAuthorizationPage v-else-if="page.id === 'gate-authorization'" ref="gateAuthorizationPageRef" :active="activePageId === page.id && openPageIds.includes(page.id)" :connection-id="connectionId" :reader-session-busy="readerSessionBusy || massBatchBusy || massBatchAutomatic" :entries="gateEntries" :request="gateRequest" :log="gateLog" :clear-log="clearGateLog" @reader-busy="gateBusy = $event" @reader-auto-state="gateReading = $event" />
           <div v-else class="card placeholder-page-card">
-            <p class="eyebrow">PLACEHOLDER PAGE</p>
-            <h2>{{ page.title }}</h2>
-            <p>This page is ready for a future feature.</p>
+            <p class="eyebrow">{{ translate('PLACEHOLDER PAGE') }}</p>
+            <h2>{{ translate(page.title) }}</h2>
+            <p>{{ translate('This page is ready for a future feature.') }}</p>
           </div>
         </section>
         </div>
 
         <Transition name="reader-drawer">
-          <section ref="readerSessionDrawer" id="readerSessionPopover" v-show="readerSettingsOpen" class="reader-session-drawer" aria-label="Reader connection settings">
+          <section ref="readerSessionDrawer" id="readerSessionPopover" v-show="readerSettingsOpen" class="reader-session-drawer" :aria-label="translate('Reader connection settings')">
             <div class="reader-session-drawer-heading">
               <div class="reader-session-popover-heading">
-                <h2>Reader connection</h2>
-                <p>Manage the shared TCP reader connection and RF power for all workflows.</p>
+                <h2>{{ translate('Reader connection') }}</h2>
+                <p>{{ translate('Manage the shared TCP reader connection and RF power for all workflows.') }}</p>
               </div>
-              <button class="reader-session-drawer-close" type="button" aria-label="Close reader configuration" title="Close configuration" @click.stop="closeReaderSettings(true)">
+              <button class="reader-session-drawer-close" type="button" :aria-label="translate('Close reader configuration')" :title="translate('Close configuration')" @click.stop="closeReaderSettings(true)">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
               </button>
             </div>
@@ -244,18 +245,18 @@ async function prepareReaderDisconnect() {
               @log="readerLog"
             />
             <ActivityLog :entries="readerEntries" @clear="clearReaderLog" />
-            <p class="reader-activity-note"><span class="note-icon" aria-hidden="true">i</span><span>Reader connection activity is shared across pages.</span></p>
+            <p class="reader-activity-note"><span class="note-icon" aria-hidden="true">i</span><span>{{ translate('Reader connection activity is shared across pages.') }}</span></p>
           </section>
         </Transition>
 
         <div ref="readerSessionControl" class="reader-session-header-control">
           <span class="global-reader-status" role="status" aria-live="polite">
             <span class="global-reader-status-dot" :data-state="connectionStatus" aria-hidden="true"></span>
-            <span>{{ readerConnectionLabel }}</span>
+            <span>{{ translate(readerConnectionLabel) }}</span>
           </span>
-          <button ref="readerSessionTrigger" class="reader-session-trigger" type="button" :aria-expanded="String(readerSettingsOpen)" aria-controls="readerSessionPopover" :aria-label="`Reader connection settings, ${readerConnectionLabel}`" @click="readerSettingsOpen = !readerSettingsOpen">
+          <button ref="readerSessionTrigger" class="reader-session-trigger" type="button" :aria-expanded="String(readerSettingsOpen)" aria-controls="readerSessionPopover" :aria-label="`${translate('Reader connection settings,')} ${translate(readerConnectionLabel)}`" @click="readerSettingsOpen = !readerSettingsOpen">
             <svg class="reader-session-trigger-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.6 2.5h4.8l.65 2.15c.5.18.98.38 1.42.62l2.1-.82 2.4 4.15-1.62 1.57c.06.52.06 1.04 0 1.56l1.62 1.57-2.4 4.15-2.1-.82c-.44.24-.92.44-1.42.62l-.65 2.15H9.6l-.65-2.15a7.5 7.5 0 0 1-1.42-.62l-2.1.82-2.4-4.15 1.62-1.57a6.8 6.8 0 0 1 0-1.56L3.03 8.6l2.4-4.15 2.1.82c.44-.24.92-.44 1.42-.62L9.6 2.5Z"/><circle cx="12" cy="10.95" r="2.55"/></svg>
-            <span>Configurations</span>
+            <span>{{ translate('Configurations') }}</span>
             <span class="reader-session-trigger-caret" aria-hidden="true">{{ readerSettingsOpen ? '▾' : '▴' }}</span>
           </button>
         </div>

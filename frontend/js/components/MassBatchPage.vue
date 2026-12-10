@@ -1,4 +1,5 @@
 <script setup>
+import { translate } from '../composables/use-language.js';
 import { computed, onBeforeUnmount, reactive, watch } from 'vue';
 import ActivityLog from './ActivityLog.vue';
 
@@ -268,10 +269,10 @@ defineExpose({ stopAutomatic, prepareReaderDisconnect });
   <section class="connection-workspace">
     <section class="workspace card">
       <div class="workspace-header">
-        <p class="eyebrow">TAG TOOLS</p>
-        <div class="mode-tabs" role="tablist" aria-label="Reader mode">
-          <button class="tab" :class="{ active: state.mode === 'automatic' }" type="button" role="tab" :aria-selected="state.mode === 'automatic'" aria-controls="automaticPanel" @click="state.mode = 'automatic'">Automatic</button>
-          <button class="tab" :class="{ active: state.mode === 'manual' }" type="button" role="tab" :aria-selected="state.mode === 'manual'" aria-controls="manualPanel" @click="state.mode = 'manual'">Manual</button>
+        <p class="eyebrow">{{ translate('TAG TOOLS') }}</p>
+        <div class="mode-tabs" role="tablist" :aria-label="translate('Reader mode')">
+          <button class="tab" :class="{ active: state.mode === 'automatic' }" type="button" role="tab" :aria-selected="state.mode === 'automatic'" aria-controls="automaticPanel" @click="state.mode = 'automatic'">{{ translate('Automatic') }}</button>
+          <button class="tab" :class="{ active: state.mode === 'manual' }" type="button" role="tab" :aria-selected="state.mode === 'manual'" aria-controls="manualPanel" @click="state.mode = 'manual'">{{ translate('Manual') }}</button>
         </div>
       </div>
 
@@ -279,41 +280,41 @@ defineExpose({ stopAutomatic, prepareReaderDisconnect });
         <div class="auto-toolbar">
           <div class="mode-copy">
             <span class="mode-indicator" :class="{ active: state.auto }"></span>
-            <div><strong>Automatic EPC initialization</strong><small>Writes a zero EPC to each eligible tag found.</small></div>
+            <div><strong>{{ translate('Automatic EPC initialization') }}</strong><small>{{ translate('Writes a zero EPC to each eligible tag found.') }}</small></div>
           </div>
           <div class="auto-actions">
-            <button class="button button-secondary" type="button" :disabled="!connectionId || !state.auto || props.readerSessionBusy || state.restartBusy" @click="restartAutomatic">Restart</button>
-            <button class="button button-primary" type="button" :disabled="!connectionId || props.readerSessionBusy || (state.busy && !state.auto)" @click="state.auto ? stopAutomatic() : beginAutomatic()">{{ state.auto ? 'Stop' : 'Start' }}</button>
+            <button class="button button-secondary" type="button" :disabled="!connectionId || !state.auto || props.readerSessionBusy || state.restartBusy" @click="restartAutomatic">{{ translate('Restart') }}</button>
+            <button class="button button-primary" type="button" :disabled="!connectionId || props.readerSessionBusy || (state.busy && !state.auto)" @click="state.auto ? stopAutomatic() : beginAutomatic()">{{ translate(state.auto ? 'Stop' : 'Start') }}</button>
           </div>
         </div>
         <div class="count-panel">
-          <div class="count-label">TAGS INITIALIZED THIS RUN</div>
+          <div class="count-label">{{ translate('TAGS INITIALIZED THIS RUN') }}</div>
           <output class="count-value" aria-live="polite">{{ state.initializedCount }}</output>
-          <div class="count-caption">{{ state.scanCaption }}</div>
+          <div class="count-caption">{{ translate(state.scanCaption) }}</div>
         </div>
-        <div class="panel-note"><span class="note-icon" aria-hidden="true">i</span> Each eligible TID+EPC record is counted after the API confirms its write. Tags already set to 24 zeros are skipped.</div>
+        <div class="panel-note"><span class="note-icon" aria-hidden="true">i</span> {{ translate('Each eligible TID+EPC record is counted after the API confirms its write. Tags already set to 24 zeros are skipped.') }}</div>
       </section>
 
       <section v-show="state.mode === 'manual'" class="tab-panel" role="tabpanel" id="manualPanel">
         <div class="manual-heading">
-          <h2 id="manualHeading">Manual tag operations</h2>
-          <p>Read inventory, write an EPC directly, or use a tag mask to target matching tags.</p>
+          <h2 id="manualHeading">{{ translate('Manual tag operations') }}</h2>
+          <p>{{ translate('Read inventory, write an EPC directly, or use a tag mask to target matching tags.') }}</p>
         </div>
         <div class="manual-actions">
-          <button class="button button-secondary" type="button" :disabled="!canInteractManually" @click="readTags">Read</button>
-          <label class="field epc-field"><span>New EPC · 24 hex characters</span><input v-model="state.newEpc" type="text" maxlength="26" placeholder="0092000000000000AAC50000" :disabled="!canInteractManually" /></label>
-          <button class="button button-primary" type="button" :disabled="!canInteractManually" @click="writeEpc">Write</button>
+          <button class="button button-secondary" type="button" :disabled="!canInteractManually" @click="readTags">{{ translate('Read tags') }}</button>
+          <label class="field epc-field"><span>{{ translate('New EPC · 24 hex characters') }}</span><input v-model="state.newEpc" type="text" maxlength="26" placeholder="0092000000000000AAC50000" :disabled="!canInteractManually" /></label>
+          <button class="button button-primary" type="button" :disabled="!canInteractManually" @click="writeEpc">{{ translate('Write EPC') }}</button>
         </div>
         <div class="mask-card">
-          <div class="mask-title"><p class="eyebrow">TAG MASK</p><strong>Tag selection mask</strong><span>Filters inventory and limits write selection</span></div>
+          <div class="mask-title"><p class="eyebrow">{{ translate('TAG MASK') }}</p><strong>{{ translate('Tag selection mask') }}</strong><span>{{ translate('Filters inventory and limits write selection') }}</span></div>
           <div class="mask-controls">
-            <label class="field bank-field"><span>Memory bank</span><select v-model="state.maskBank" :disabled="!canInteractManually" @change="state.maskAddress = state.maskBank === '1' ? '4' : '0'"><option value="1">EPC</option><option value="2">TID</option><option value="3">USER</option></select></label>
-            <label class="field address-field"><span>Start address · bytes</span><input v-model="state.maskAddress" type="number" min="0" :disabled="!canInteractManually" /></label>
-            <label class="field mask-data-field"><span>Match data · hex bytes</span><input v-model="state.maskData" type="text" placeholder="0092" :disabled="!canInteractManually" /></label>
-            <button class="button button-secondary" type="button" :disabled="!canInteractManually" @click="setMask">Set mask</button>
-            <button class="button button-quiet" type="button" :disabled="!connectionId || state.busy || state.auto" @click="removeMask">Clear mask</button>
+            <label class="field bank-field"><span>{{ translate('Memory bank') }}</span><select v-model="state.maskBank" :disabled="!canInteractManually" @change="state.maskAddress = state.maskBank === '1' ? '4' : '0'"><option value="1">EPC</option><option value="2">TID</option><option value="3">USER</option></select></label>
+            <label class="field address-field"><span>{{ translate('Start address · bytes') }}</span><input v-model="state.maskAddress" type="number" min="0" :disabled="!canInteractManually" /></label>
+            <label class="field mask-data-field"><span>{{ translate('Match data · hex bytes') }}</span><input v-model="state.maskData" type="text" placeholder="0092" :disabled="!canInteractManually" /></label>
+            <button class="button button-secondary" type="button" :disabled="!canInteractManually" @click="setMask">{{ translate('Set mask') }}</button>
+            <button class="button button-quiet" type="button" :disabled="!connectionId || state.busy || state.auto" @click="removeMask">{{ translate('Clear mask') }}</button>
           </div>
-          <p class="help-text">{{ state.maskStatus }}</p>
+          <p class="help-text">{{ translate(state.maskStatus) }}</p>
         </div>
         <div class="table-wrap manual-table-wrap">
           <table>
@@ -324,9 +325,9 @@ defineExpose({ stopAutomatic, prepareReaderDisconnect });
               </tr>
             </tbody>
           </table>
-          <div v-if="!state.tags.length" class="manual-empty-state">{{ state.hasScanned ? 'No tags returned by this inventory scan.' : 'No inventory results yet. Select Read tags to scan.' }}</div>
+          <div v-if="!state.tags.length" class="manual-empty-state">{{ translate(state.hasScanned ? 'No tags returned by this inventory scan.' : 'No inventory results yet. Select Read tags to scan.') }}</div>
         </div>
-        <div class="panel-note"><span class="note-icon" aria-hidden="true">i</span> EPC values must contain exactly 24 hexadecimal characters (12 bytes). A write replaces the selected tag’s EPC.</div>
+        <div class="panel-note"><span class="note-icon" aria-hidden="true">i</span> {{ translate('EPC values must contain exactly 24 hexadecimal characters (12 bytes). A write replaces the selected tag’s EPC.') }}</div>
       </section>
     </section>
 

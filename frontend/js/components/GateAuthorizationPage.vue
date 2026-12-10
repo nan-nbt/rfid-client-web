@@ -1,4 +1,5 @@
 <script setup>
+import { translate } from '../composables/use-language.js';
 import { computed, onBeforeUnmount, reactive, watch } from 'vue';
 import ActivityLog from './ActivityLog.vue';
 
@@ -165,47 +166,47 @@ defineExpose({ prepareReaderDisconnect });
   <section class="gate-authorization-page">
     <div class="gate-authorization-grid">
       <section class="gate-controls card" aria-labelledby="gateControlsHeading">
-        <div class="gate-card-title"><p class="eyebrow">GATE AUTHORIZATION</p></div>
-        <h2 id="gateControlsHeading">Authorization switches</h2>
-        <p class="gate-card-description">Set the four gate permissions that make up the EPC authorization value.</p>
-        <p class="gate-value"><span>Current EPC suffix</span><strong>{{ authorization }}</strong></p>
+        <div class="gate-card-title"><p class="eyebrow">{{ translate('GATE AUTHORIZATION') }}</p></div>
+        <h2 id="gateControlsHeading">{{ translate('Authorization switches') }}</h2>
+        <p class="gate-card-description">{{ translate('Set the four gate permissions that make up the EPC authorization value.') }}</p>
+        <p class="gate-value"><span>{{ translate('Current EPC suffix') }}</span><strong>{{ authorization }}</strong></p>
         <label v-for="gate in gates" :key="gate.id" class="gate-switch-row">
-          <span>{{ gate.label }}</span>
-          <span class="gate-switch-state">{{ state.gates[gate.id] ? 'Authorized · 1' : 'Unauthorized · 0' }}</span>
+          <span>{{ translate(gate.label) }}</span>
+          <span class="gate-switch-state">{{ translate(state.gates[gate.id] ? 'Authorized · 1' : 'Unauthorized · 0') }}</span>
           <input v-model="state.gates[gate.id]" type="checkbox" role="switch" :aria-label="`${gate.label} authorization`" :disabled="state.running" />
         </label>
-        <p class="panel-note"><span class="note-icon" aria-hidden="true">i</span> The suffix bits follow the switches from bottom to top in the reference image. Development Center only produces <code>0010</code>.</p>
+        <p class="panel-note"><span class="note-icon" aria-hidden="true">i</span> {{ translate('The suffix bits follow the switches from bottom to top in the reference image. Development Center only produces') }} <code>0010</code>.</p>
       </section>
 
       <section class="gate-tags card" aria-labelledby="gateTagsHeading">
-        <div class="gate-card-title"><p class="eyebrow">RFID INVENTORY</p></div>
+        <div class="gate-card-title"><p class="eyebrow">{{ translate('RFID INVENTORY') }}</p></div>
         <div class="gate-tags-toolbar">
           <div class="gate-inventory-heading">
-            <h2 id="gateTagsHeading">Scanned tags</h2>
-            <p class="gate-card-description">View each scanned RFID Code and its four-character EPC authorization value.</p>
+            <h2 id="gateTagsHeading">{{ translate('Scanned tags') }}</h2>
+            <p class="gate-card-description">{{ translate('View each scanned RFID Code and its four-character EPC authorization value.') }}</p>
           </div>
-          <div class="mode-tabs" role="tablist" aria-label="Tag processing mode">
-            <button class="tab" :class="{ active: state.mode === 'read-only' }" type="button" role="tab" :aria-selected="state.mode === 'read-only'" :disabled="state.running" @click="state.mode = 'read-only'">Read Only</button>
-            <button class="tab" :class="{ active: state.mode === 'written' }" type="button" role="tab" :aria-selected="state.mode === 'written'" :disabled="state.running" @click="state.mode = 'written'">Written</button>
+          <div class="mode-tabs" role="tablist" :aria-label="translate('Tag processing mode')">
+            <button class="tab" :class="{ active: state.mode === 'read-only' }" type="button" role="tab" :aria-selected="state.mode === 'read-only'" :disabled="state.running" @click="state.mode = 'read-only'">{{ translate('Read Only') }}</button>
+            <button class="tab" :class="{ active: state.mode === 'written' }" type="button" role="tab" :aria-selected="state.mode === 'written'" :disabled="state.running" @click="state.mode = 'written'">{{ translate('Written') }}</button>
           </div>
           <div class="gate-scan-actions">
             <span class="gate-count">Count: {{ state.tags.length }}</span>
-            <button class="button button-quiet" type="button" :disabled="!state.tags.length" @click="clearInventoryTable">Clear table</button>
-            <button class="button button-primary" type="button" :disabled="!props.connectionId || props.readerSessionBusy || (state.busy && !state.running)" @click="state.running ? stopReading() : startReading()">{{ state.running ? 'Stop' : 'Start' }}</button>
+            <button class="button button-quiet" type="button" :disabled="!state.tags.length" @click="clearInventoryTable">{{ translate('Clear table') }}</button>
+            <button class="button button-primary" type="button" :disabled="!props.connectionId || props.readerSessionBusy || (state.busy && !state.running)" @click="state.running ? stopReading() : startReading()">{{ translate(state.running ? 'Stop' : 'Start') }}</button>
           </div>
         </div>
         <div class="table-wrap gate-table-wrap">
           <table>
-            <thead><tr><th>TID</th><th>RFID Code (20-hex)</th><th>Authorization (EPC last 4)</th></tr></thead>
+            <thead><tr><th>TID</th><th>{{ translate('RFID Code (20-hex)') }}</th><th>{{ translate('Authorization (EPC last 4)') }}</th></tr></thead>
             <tbody>
               <tr v-for="(tag, index) in displayedTags" :key="`${tag.epc}:${index}`">
                 <td>{{ tag.tid || '—' }}</td><td>{{ tag.code }}</td><td>{{ tag.authorization }}</td>
               </tr>
             </tbody>
           </table>
-          <div v-if="!displayedTags.length" class="gate-empty-state">{{ state.hasScanned ? 'No valid 24-hex EPCs returned by this inventory scan.' : 'Start a scan to read tags.' }}</div>
+          <div v-if="!displayedTags.length" class="gate-empty-state">{{ translate(state.hasScanned ? 'No valid 24-hex EPCs returned by this inventory scan.' : 'Start a scan to read tags.') }}</div>
         </div>
-        <div class="panel-note gate-mode-note"><span class="note-icon" aria-hidden="true">i</span> {{ state.mode === 'read-only' ? 'Read Only displays inventory and never writes EPC data.' : 'Written mode writes the current four-bit value when a scanned tag does not already have it.' }}</div>
+        <div class="panel-note gate-mode-note"><span class="note-icon" aria-hidden="true">i</span> {{ translate(state.mode === 'read-only' ? 'Read Only displays inventory and never writes EPC data.' : 'Written mode writes the current four-bit value when a scanned tag does not already have it.') }}</div>
       </section>
     </div>
     <ActivityLog :entries="entries" @clear="clearLog" />

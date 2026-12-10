@@ -1,5 +1,6 @@
 <script setup>
 import { ref } from 'vue';
+import { translate } from '../composables/use-language.js';
 
 const baseUrl = import.meta.env.BASE_URL;
 const expandedSections = ref({ configuration: true, main: true });
@@ -51,12 +52,12 @@ defineEmits(['open-page']);
 </script>
 
 <template>
-  <aside id="appSidebar" class="sidebar" aria-label="Application navigation">
-    <a class="sidebar-brand" href="#mainContent" aria-label="Mass Batch Initialize Tag home">
+  <aside id="appSidebar" class="sidebar" :aria-label="translate('Application navigation')">
+    <a class="sidebar-brand" href="#mainContent" :aria-label="`${translate('Mass Batch Initialize Tag')} home`">
       <img class="sidebar-logo" :src="`${baseUrl}favicon.ico`" alt="" />
-      <span><small>RFID PLATFORM</small><strong>RFID Client Web</strong></span>
+      <span><small>{{ translate('RFID PLATFORM') }}</small><strong>RFID Client Web</strong></span>
     </a>
-    <nav class="sidebar-nav" aria-label="Main menu">
+    <nav class="sidebar-nav" :aria-label="translate('Main menu')">
       <div class="sidebar-group sidebar-group-configuration">
         <button
           class="sidebar-section-title"
@@ -64,7 +65,7 @@ defineEmits(['open-page']);
           :aria-expanded="expandedSections.configuration"
           aria-controls="sidebar-configuration-links"
           @click="toggleSection('configuration')"
-        >Example Sections</button>
+        >{{ translate('Example Sections') }}</button>
         <Transition
           name="sidebar-links"
           @before-enter="prepareSectionEnter"
@@ -97,7 +98,7 @@ defineEmits(['open-page']);
           :aria-expanded="expandedSections.main"
           aria-controls="sidebar-main-links"
           @click="toggleSection('main')"
-        >Main Menus</button>
+        >{{ translate('Main Menus') }}</button>
         <Transition
           name="sidebar-links"
           @before-enter="prepareSectionEnter"
@@ -127,7 +128,7 @@ defineEmits(['open-page']);
     </nav>
     <div class="sidebar-footer">
       <span class="sidebar-status-dot"></span>
-      <span>RFID API client</span>
+      <span>{{ translate('RFID API client') }}</span>
       <span class="sidebar-version" aria-label="Version 3.0.0">v3.0.0</span>
     </div>
   </aside>

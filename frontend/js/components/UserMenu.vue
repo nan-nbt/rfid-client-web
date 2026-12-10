@@ -1,5 +1,6 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { language, setLanguage, translate } from '../composables/use-language.js';
 
 const PROFILE_FIELDS = [
   ['PCCUID', 'pccuid'],
@@ -146,31 +147,39 @@ onBeforeUnmount(() => {
       <div v-if="menuOpen" id="userMenuPanel" class="user-menu-panel">
         <button class="user-menu-item" type="button" aria-haspopup="dialog" @click="openProfile">
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5.5 20c.6-3.5 2.8-5.3 6.5-5.3s5.9 1.8 6.5 5.3"/></svg>
-          <span>Account</span>
+          <span>{{ translate('Account') }}</span>
         </button>
         <label class="theme-control" for="themeSelect">
           <span class="theme-control-label">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18h1.2a2 2 0 0 0 1.5-3.3 1.7 1.7 0 0 1 1.3-2.8H18a3 3 0 0 0 3-3C21 7 17 3 12 3Z"/><circle cx="7.5" cy="11" r="1"/><circle cx="11" cy="7.5" r="1"/><circle cx="15.5" cy="8.5" r="1"/></svg>
-            <span>Theme</span>
+            <span>{{ translate('Theme') }}</span>
           </span>
-          <select id="themeSelect" :value="selectedTheme" aria-label="Color theme" @change="applyTheme($event.target.value, true)">
-            <option value="system">System</option>
-            <option value="light">Light</option>
-            <option value="dark">Dark</option>
+          <select id="themeSelect" :value="selectedTheme" :aria-label="translate('Color theme')" @change="applyTheme($event.target.value, true)">
+            <option value="system">{{ translate('System') }}</option>
+            <option value="light">{{ translate('Light') }}</option>
+            <option value="dark">{{ translate('Dark') }}</option>
+          </select>
+        </label>
+        <label class="theme-control language-control" for="languageSelect">
+          <span class="theme-control-label"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18"/></svg><span>{{ translate('Language') }}</span></span>
+          <select id="languageSelect" :value="language" :aria-label="translate('Language')" @change="setLanguage($event.target.value)">
+            <option value="en">English</option>
+            <option value="id">Bahasa Indonesia</option>
+            <option value="zh">简体中文</option>
           </select>
         </label>
         <button class="user-menu-item" type="button" aria-haspopup="dialog" @click="openContact">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 13v-2a9 9 0 0 1 18 0v2"/><path d="M5.5 13H5a2 2 0 0 0-2 2v2a2 2 0 0 0 2 2h.5zM18.5 13h.5a2 2 0 0 1 2 2v2a2 2 0 0 1-2 2h-.5z"/><path d="M18 19a6 6 0 0 1-6 3"/></svg>
-          <span>Support contact</span>
+          <span>{{ translate('Support contact') }}</span>
         </button>
         <button class="user-menu-item" type="button" aria-haspopup="dialog" @click="openHelp">
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9a2.5 2.5 0 1 1 4.2 1.8c-1 .9-1.8 1.2-1.8 2.7M12 17h.01"/></svg>
-          <span>Help</span>
+          <span>{{ translate('Help') }}</span>
         </button>
         <form method="post" :action="`${baseUrl}auth/logout`">
           <button class="user-menu-item" type="submit">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 5H5v14h5M14 8l4 4-4 4M8 12h10"/></svg>
-            <span>Sign out</span>
+            <span>{{ translate('Sign out') }}</span>
           </button>
         </form>
       </div>
@@ -181,13 +190,13 @@ onBeforeUnmount(() => {
   <dialog ref="dialog" class="profile-dialog" aria-labelledby="profileHeading" @click.self="closeDialog(dialog)">
     <div class="profile-dialog-content">
       <div class="profile-dialog-header">
-        <div><p class="eyebrow">ACCOUNT</p><h2 id="profileHeading">Account</h2><p class="profile-subtitle">Your account information from IAM</p></div>
-        <button class="profile-close" type="button" aria-label="Close profile" title="Close" @click.stop="closeDialog(dialog)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+        <div><p class="eyebrow">{{ translate('Account') }}</p><h2 id="profileHeading">{{ translate('Account') }}</h2><p class="profile-subtitle">{{ translate('Your account information from IAM') }}</p></div>
+        <button class="profile-close" type="button" :aria-label="translate('Close profile')" :title="translate('Close')" @click.stop="closeDialog(dialog)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
       </div>
       <div class="profile-details" aria-live="polite">
         <div v-for="row in profileRows" :key="row.label" class="profile-item">
-          <div class="profile-label">{{ row.label }}</div>
-          <div class="profile-value" :title="row.value">{{ row.value }}</div>
+          <div class="profile-label">{{ translate(row.label) }}</div>
+          <div class="profile-value" :title="translate(row.value)">{{ translate(row.value) }}</div>
         </div>
       </div>
     </div>
@@ -196,14 +205,14 @@ onBeforeUnmount(() => {
   <dialog ref="contactDialog" class="profile-dialog contact-dialog" aria-labelledby="contactHeading" @click.self="closeDialog(contactDialog)">
     <div class="profile-dialog-content">
       <div class="profile-dialog-header">
-        <div><p class="eyebrow">CONTACT</p><h2 id="contactHeading">Contact Information</h2><p class="profile-subtitle">RFID Client Web support contact</p></div>
-        <button class="profile-close" type="button" aria-label="Close contact information" title="Close" @click.stop="closeDialog(contactDialog)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+        <div><p class="eyebrow">{{ translate('Support contact') }}</p><h2 id="contactHeading">{{ translate('Contact Information') }}</h2><p class="profile-subtitle">{{ translate('RFID Client Web support contact') }}</p></div>
+        <button class="profile-close" type="button" :aria-label="translate('Close contact information')" :title="translate('Close')" @click.stop="closeDialog(contactDialog)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
       </div>
       <div class="profile-details">
-        <div class="profile-item"><div class="profile-label">Name</div><div class="profile-value">Anan IT</div></div>
-        <div class="profile-item"><div class="profile-label">Group</div><div class="profile-value">PCM-IT</div></div>
-        <div class="profile-item"><div class="profile-label">Email</div><div class="profile-value"><a class="contact-email" href="mailto:anan.it@pci.co.id">anan.it@pci.co.id</a></div></div>
-        <div class="profile-item"><div class="profile-label">Extension</div><div class="profile-value">120-3053</div></div>
+        <div class="profile-item"><div class="profile-label">{{ translate('Name') }}</div><div class="profile-value">Anan IT</div></div>
+        <div class="profile-item"><div class="profile-label">{{ translate('Group') }}</div><div class="profile-value">PCM-IT</div></div>
+        <div class="profile-item"><div class="profile-label">{{ translate('Email') }}</div><div class="profile-value"><a class="contact-email" href="mailto:anan.it@pci.co.id">anan.it@pci.co.id</a></div></div>
+        <div class="profile-item"><div class="profile-label">{{ translate('Extension') }}</div><div class="profile-value">120-3053</div></div>
       </div>
     </div>
   </dialog>
@@ -211,13 +220,13 @@ onBeforeUnmount(() => {
   <dialog ref="helpDialog" class="profile-dialog help-dialog" aria-labelledby="helpHeading" @click.self="closeDialog(helpDialog)">
     <div class="profile-dialog-content">
       <div class="profile-dialog-header">
-        <div><p class="eyebrow">HELP</p><h2 id="helpHeading">Quick start</h2><p class="profile-subtitle">Connect a reader and choose a workflow</p></div>
-        <button class="profile-close" type="button" aria-label="Close help" title="Close" @click.stop="closeDialog(helpDialog)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+        <div><p class="eyebrow">{{ translate('Help') }}</p><h2 id="helpHeading">{{ translate('Quick start') }}</h2><p class="profile-subtitle">{{ translate('Connect a reader and choose a workflow') }}</p></div>
+        <button class="profile-close" type="button" :aria-label="translate('Close help')" :title="translate('Close')" @click.stop="closeDialog(helpDialog)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
       </div>
       <ol class="help-steps">
-        <li><strong>Connect a reader.</strong> Use the gear Configuration control at the bottom of the main frame to enter the reader IP and port, then connect.</li>
-        <li><strong>Choose a workflow.</strong> Open Mass Batch Initialize Tag to initialize eligible tags, or Gate Authorization Tag to read inventory and manage gate permissions.</li>
-        <li><strong>Review activity.</strong> Each workflow has its own activity log. Reader connection activity is shared in the Configuration panel.</li>
+        <li><strong>{{ translate('Connect a reader.') }}</strong> {{ translate('Use the gear Configuration control at the bottom of the main frame to enter the reader IP and port, then connect.') }}</li>
+        <li><strong>{{ translate('Choose a workflow.') }}</strong> {{ translate('Open Mass Batch Initialize Tag to initialize eligible tags, or Gate Authorization Tag to read inventory and manage gate permissions.') }}</li>
+        <li><strong>{{ translate('Review activity.') }}</strong> {{ translate('Each workflow has its own activity log. Reader connection activity is shared in the Configuration panel.') }}</li>
       </ol>
     </div>
   </dialog>
