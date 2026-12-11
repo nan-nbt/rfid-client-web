@@ -4,9 +4,9 @@ import { computed, onBeforeUnmount, reactive, watch } from 'vue';
 import ActivityLog from './ActivityLog.vue';
 
 const props = defineProps({
-  active: { type: Boolean, default: false },
   connectionId: { type: String, default: '' },
   readerSessionBusy: { type: Boolean, default: false },
+  externalEpcWriteRevision: { type: Number, default: 0 },
   entries: { type: Array, required: true },
   request: { type: Function, required: true },
   log: { type: Function, required: true },
@@ -39,6 +39,7 @@ let activeScan = null;
 
 watch(() => state.busy, (busy) => emit('reader-busy', busy), { immediate: true });
 watch(() => state.running, (running) => emit('reader-auto-state', running), { immediate: true });
+watch(() => props.externalEpcWriteRevision, () => state.writtenSuffixByTag.clear());
 
 function tagParts(tag) {
   const epc = typeof tag?.epc === 'string' ? tag.epc.replace(/\s/g, '').toUpperCase() : '';
@@ -75,7 +76,7 @@ async function writeAuthorization(record, targetSuffix) {
       connectionId: props.connectionId,
       epcCode: `${record.code}${targetSuffix}`
     });
-    state.writtenSuffixByTag.set(record.identity, targetSuffix);
+    state.writtenSuffixByTag.set(`${record.identity}:${record.epc}`, targetSuffix);
     props.log('SUCCESS', `Authorization ${targetSuffix} written to tag TID ${record.tid} · RFID Code ${record.code}`, '', true);
     completed = true;
   } catch (error) {
@@ -114,7 +115,8 @@ async function scan() {
         if (!state.running) break;
         const record = tagParts(tag);
         if (!record) continue;
-        if (record.authorization === targetSuffix || state.writtenSuffixByTag.get(record.identity) === targetSuffix) continue;
+        const writeKey = `${record.identity}:${record.epc}`;
+        if (record.authorization === targetSuffix || state.writtenSuffixByTag.get(writeKey) === targetSuffix) continue;
         if (!/^(?:[0-9A-F]{2})+$/.test(record.tid)) {
           if (!state.unselectableTagKeys.has(record.identity)) {
             props.log('CLIENT', `Skipped RFID Code ${record.code}: inventory did not return a usable TID for individual selection.`, '', false);
@@ -156,9 +158,6 @@ function clearInventoryTable() {
 }
 
 onBeforeUnmount(stopReading);
-watch(() => props.active, (active) => {
-  if (!active && state.running) stopReading();
-});
 defineExpose({ prepareReaderDisconnect });
 </script>
 

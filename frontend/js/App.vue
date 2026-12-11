@@ -26,6 +26,7 @@ const readerSessionBusy = ref(false);
 const massBatchBusy = ref(false);
 const gateBusy = ref(false);
 const massBatchAutomatic = ref(false);
+const massBatchEpcWriteRevision = ref(0);
 const gateReading = ref(false);
 const readerSettingsOpen = ref(false);
 const readerSessionControl = ref(null);
@@ -211,9 +212,10 @@ async function prepareReaderDisconnect() {
               :clear-log="clearMassBatchLog"
               @reader-busy="massBatchBusy = $event"
               @reader-auto-state="massBatchAutomatic = $event"
+              @epc-write="massBatchEpcWriteRevision += 1"
             />
           </template>
-          <GateAuthorizationPage v-else-if="page.id === 'gate-authorization'" ref="gateAuthorizationPageRef" :active="activePageId === page.id && openPageIds.includes(page.id)" :connection-id="connectionId" :reader-session-busy="readerSessionBusy || massBatchBusy || massBatchAutomatic" :entries="gateEntries" :request="gateRequest" :log="gateLog" :clear-log="clearGateLog" @reader-busy="gateBusy = $event" @reader-auto-state="gateReading = $event" />
+          <GateAuthorizationPage v-else-if="page.id === 'gate-authorization'" ref="gateAuthorizationPageRef" :connection-id="connectionId" :reader-session-busy="readerSessionBusy || massBatchBusy || massBatchAutomatic" :external-epc-write-revision="massBatchEpcWriteRevision" :entries="gateEntries" :request="gateRequest" :log="gateLog" :clear-log="clearGateLog" @reader-busy="gateBusy = $event" @reader-auto-state="gateReading = $event" />
           <div v-else class="card placeholder-page-card">
             <p class="eyebrow">{{ translate('PLACEHOLDER PAGE') }}</p>
             <h2>{{ translate(page.title) }}</h2>

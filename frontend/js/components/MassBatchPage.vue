@@ -16,7 +16,7 @@ const props = defineProps({
   clearLog: { type: Function, required: true }
 });
 
-const emit = defineEmits(['reader-busy', 'reader-auto-state']);
+const emit = defineEmits(['reader-busy', 'reader-auto-state', 'epc-write']);
 
 const state = reactive({
   auto: false,
@@ -84,6 +84,7 @@ async function initializeTag(record) {
     state.mask = { bank: '2', data: record.tid };
     state.maskStatus = `Automatic TID selection · ${record.tid}`;
     await props.request('POST', 'write', { connectionId: props.connectionId, epcCode: ZERO_EPC });
+    emit('epc-write');
     return true;
   } catch (error) {
     props.log('CLIENT', error.message, '', false);
@@ -177,6 +178,8 @@ async function beginAutomatic(reset = false) {
 
   if (props.readerSessionBusy) return;
 
+  state.processedRecords.clear();
+  state.skippedRecords.clear();
   state.auto = true;
   props.log('INFO', reset ? 'Automatic initialization restarted.' : 'Automatic initialization started.');
   automaticLoop();
@@ -247,7 +250,10 @@ async function writeEpc() {
     props.log('CLIENT', 'EPC must be exactly 24 hexadecimal characters (12 bytes).', '', false);
     return;
   }
-  await runManual(() => props.request('POST', 'write', { connectionId: props.connectionId, epcCode: epc }));
+  await runManual(async () => {
+    await props.request('POST', 'write', { connectionId: props.connectionId, epcCode: epc });
+    emit('epc-write');
+  });
 }
 
 state.newEpc = '';
