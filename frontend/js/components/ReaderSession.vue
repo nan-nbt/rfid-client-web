@@ -18,6 +18,7 @@ const readerPort = ref('8888');
 const readerPower = ref('20');
 const persistPower = ref(false);
 const connecting = ref(false);
+const disconnecting = ref(false);
 const busy = ref(false);
 const powerStatus = ref(translate('Connect a reader to change RF power.'));
 const displayPowerStatus = computed(() => translate(powerStatus.value));
@@ -85,6 +86,7 @@ async function connectReader(event) {
 
 async function disconnectReader() {
   if (!props.connectionId || connecting.value || busy.value) return;
+  disconnecting.value = true;
   emit('update:connectionState', 'disconnecting');
   emit('disconnecting');
   busy.value = true;
@@ -101,6 +103,7 @@ async function disconnectReader() {
     emit('update:connectionState', 'connected');
     emit('log', 'CLIENT', error.message, false);
   } finally {
+    disconnecting.value = false;
     busy.value = false;
     emit('operation-change', false);
   }
@@ -158,8 +161,13 @@ async function applyPower(event) {
             <button
               class="button button-primary"
               :type="connectionId ? 'button' : 'submit'"
+              :disabled="connecting || disconnecting || busy || operationBusy || automaticRunning"
+              :aria-busy="String(connecting || disconnecting)"
               @click="connectionId && disconnectReader()"
-            >{{ translate(connectionId ? 'Disconnect' : 'Connect') }}</button>
+            >
+              <span v-if="connecting || disconnecting" class="connection-loading-spinner" aria-hidden="true"></span>
+              <span>{{ translate(connecting ? 'Connecting…' : disconnecting ? 'Disconnecting...' : connectionId ? 'Disconnect' : 'Connect') }}</span>
+            </button>
           </div>
         </form>
         <p class="settings-note"><span class="note-icon" aria-hidden="true">i</span><span>{{ translate("Sign-in is managed by Keycloak. RFID API calls use the app's service account.") }}</span></p>

@@ -300,6 +300,10 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .button:disabled { opacity: .48; cursor: not-allowed; }
 .button-primary { background: var(--blue); color: #fff; }
 .button-primary:not(:disabled):hover { background: var(--blue-dark); }
+.connection-actions .button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+.connection-loading-spinner { width: 13px; height: 13px; flex: none; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: connection-spinner .7s linear infinite; }
+@keyframes connection-spinner { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .connection-loading-spinner { animation-duration: 1.5s; } }
 .button-secondary { border-color: var(--line-strong); background: #fff; color: #384758; }
 .button-secondary:not(:disabled):hover { border-color: #bac7d5; background: #f7f9fb; }
 .button-quiet { background: transparent; color: #586778; }
