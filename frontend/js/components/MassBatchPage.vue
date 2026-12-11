@@ -27,6 +27,7 @@ const state = reactive({
   mode: 'automatic',
   scanNumber: 0,
   initializedCount: 0,
+  inventoryCount: 0,
   processedRecords: new Set(),
   skippedRecords: new Set(),
   tags: [],
@@ -58,6 +59,7 @@ function readTagRecord(tag) {
 async function inventory(showInTable = false) {
   const result = await props.request('GET', 'inventory', { connectionId: props.connectionId });
   const tags = Array.isArray(result.data) ? result.data : [];
+  state.inventoryCount = tags.length;
   if (showInTable) {
     state.tags = tags;
     state.hasScanned = true;
@@ -274,10 +276,12 @@ defineExpose({ stopAutomatic, prepareReaderDisconnect });
           <button class="tab" :class="{ active: state.mode === 'automatic' }" type="button" role="tab" :aria-selected="state.mode === 'automatic'" aria-controls="automaticPanel" @click="state.mode = 'automatic'">{{ translate('Automatic') }}</button>
           <button class="tab" :class="{ active: state.mode === 'manual' }" type="button" role="tab" :aria-selected="state.mode === 'manual'" aria-controls="manualPanel" @click="state.mode = 'manual'">{{ translate('Manual') }}</button>
         </div>
-        <span class="global-reader-status inventory-read-status" role="status" aria-live="polite">
-          <span class="global-reader-status-dot" :data-state="state.auto ? 'reading' : 'idle'" aria-hidden="true"></span>
-          <span>{{ translate(state.auto ? 'Scanning' : 'Idle') }}</span>
-        </span>
+        <div class="workflow-status-group">
+          <span class="global-reader-status inventory-read-status" role="status" aria-live="polite">
+            <span class="global-reader-status-dot" :data-state="state.auto ? 'reading' : 'idle'" aria-hidden="true"></span>
+            <span>{{ translate(state.auto ? 'Scanning' : 'Idle') }}</span>
+          </span>
+        </div>
       </div>
 
       <section v-show="state.mode === 'automatic'" class="tab-panel" role="tabpanel" id="automaticPanel">
@@ -286,6 +290,7 @@ defineExpose({ stopAutomatic, prepareReaderDisconnect });
             <div><strong>{{ translate('Automatic EPC initialization') }}</strong><small>{{ translate('Writes a zero EPC to each eligible tag found.') }}</small></div>
           </div>
           <div class="auto-actions">
+            <span class="gate-count">{{ translate('Count:') }} {{ state.inventoryCount }}</span>
             <button class="button button-secondary" type="button" :disabled="!connectionId || !state.auto || props.readerSessionBusy || state.restartBusy" @click="restartAutomatic">{{ translate('Restart') }}</button>
             <button class="button button-primary" type="button" :disabled="!connectionId || props.readerSessionBusy || (state.busy && !state.auto)" @click="state.auto ? stopAutomatic() : beginAutomatic()">{{ translate(state.auto ? 'Stop' : 'Start') }}</button>
           </div>
