@@ -19,6 +19,7 @@
 - Gate Authorization inventory polling remains active while its page is hidden by navigation; the Stop control is available again when the page is reopened. Disconnect and page close stop the polling loop.
 - Gate Authorization's successful-write cache is keyed by the source EPC snapshot and invalidated after confirmed Mass Batch EPC writes; Mass Batch's processed-pair cache is cleared on each new automatic run so changes made by the other workflow are evaluated against current inventory.
 - Mass Batch manual inventory includes a local Clear table control; clearing rows leaves active scanning and reader connection state unchanged.
+- Automatic initialization starts with the `Scan 0 · --:--:--` caption; its Reset control beside Start/Stop clears the initialized count and scan number, restores that caption, and leaves the running state unchanged.
 - `frontend/js/components/UserMenu.vue` provides the signed-in user menu, account profile and contact dialogs, theme preferences, and the persisted language selector.
 - `frontend/js/composables/use-language.js` stores the selected interface language and supplies English, Bahasa Indonesia, and Simplified Chinese labels across the frontend.
 - `frontend/js/components/GateAuthorizationPage.vue` implements the Gate Authorization Tag workflow using the app-wide connection ID and browser API client; Written mode selects each TID+EPC record with a TID mask, writes the EPC, then clears the TID selector. RFID operations remain behind the existing authenticated server proxy.

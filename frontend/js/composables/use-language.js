@@ -34,7 +34,7 @@ const translations = {
     'RF power settings': 'Pengaturan daya RF', 'Set reader RF power from 0 to 30.': 'Atur daya RF pembaca dari 0 sampai 30.', 'Power level': 'Tingkat daya',
     'Persist setting on reader': 'Simpan pengaturan pada pembaca', 'Apply': 'Terapkan', 'Connect a reader to change RF power.': 'Hubungkan pembaca untuk mengubah daya RF.',
     'TAG TOOLS': 'ALAT TAG', 'Reader mode': 'Mode pembaca', 'Automatic': 'Otomatis', 'Manual': 'Manual', 'Automatic EPC initialization': 'Inisialisasi EPC otomatis',
-    'Writes a zero EPC to each eligible tag found.': 'Menulis EPC nol ke setiap tag yang memenuhi syarat.', 'Restart': 'Mulai ulang', 'Stop': 'Berhenti', 'Start': 'Mulai',
+    'Writes a zero EPC to each eligible tag found.': 'Menulis EPC nol ke setiap tag yang memenuhi syarat.', 'Reset counters': 'Atur ulang penghitung', 'Stop': 'Berhenti', 'Start': 'Mulai',
     'TAGS INITIALIZED THIS RUN': 'TAG DIINISIALISASI PADA PROSES INI', 'Each eligible TID+EPC record is counted after the API confirms its write. Tags already set to 24 zeros are skipped.': 'Setiap data TID+EPC yang memenuhi syarat dihitung setelah API mengonfirmasi penulisannya. Tag yang sudah berisi 24 angka nol akan dilewati.',
     'Manual tag operations': 'Operasi tag manual', 'Read inventory, write an EPC directly, or use a tag mask to target matching tags.': 'Baca inventaris, tulis EPC secara langsung, atau gunakan mask tag untuk memilih tag yang cocok.',
     'Read': 'Baca', 'Read tags': 'Baca tag', 'New EPC · 24 hex characters': 'EPC baru · 24 karakter heksadesimal', 'Write': 'Tulis', 'Write EPC': 'Tulis EPC', 'TAG MASK': 'MASK TAG',
@@ -65,7 +65,7 @@ const translations = {
     'Connecting...': 'Menghubungkan...', 'Disconnecting...': 'Memutuskan koneksi...', 'Mass Batch Initialize Tag': 'Inisialisasi Tag Massal', 'Gate Authorization Tag': 'Otorisasi Tag Gerbang',
     'All Prohibited': 'Semua Dilarang', 'Entrance Gate': 'Gerbang Masuk', 'Development Center': 'Pusat Pengembangan', 'Sample Room': 'Ruang Sampel',
     'No mask set. EPC uses byte address 4; TID and USER use byte address 0.': 'Mask belum diatur. EPC menggunakan alamat byte 4; TID dan USER menggunakan alamat byte 0.',
-    'Connect a reader to initialize tags.': 'Hubungkan pembaca untuk menginisialisasi tag.', 'Counter reset · scanning now.': 'Penghitung direset · pemindaian berlangsung.',
+    'Connect a reader to initialize tags.': 'Hubungkan pembaca untuk menginisialisasi tag.', 'Counters reset.': 'Penghitung diatur ulang.',
     'Example Menu #1': 'Menu Contoh #1', 'Example Menu #2': 'Menu Contoh #2', 'Example Menu #3': 'Menu Contoh #3',
     'PCCUID': 'PCCUID', 'Username': 'Nama Pengguna', 'Fullname': 'Nama Lengkap', 'Employee Type': 'Jenis Karyawan', 'Not provided by IAM': 'Tidak disediakan oleh IAM'
   },
@@ -81,7 +81,7 @@ const translations = {
     'Reader connection activity is shared across pages.': '读写器连接活动在各页面间共享。', 'Configurations': '配置', 'Connect': '连接', 'Disconnect': '断开连接', 'Connected': '已连接', 'Disconnected': '未连接', 'Connecting…': '正在连接…',
     'Reader configuration': '读写器配置', 'Connection settings': '连接设置', 'Connect using the reader IP address and port.': '使用读写器 IP 地址和端口进行连接。', 'Reader IP': '读写器 IP', 'Port': '端口',
     'Sign-in is managed by Keycloak. RFID API calls use the app\'s service account.': '登录由 Keycloak 管理。RFID API 调用使用应用的服务账户。', 'RF power settings': 'RF 功率设置', 'Set reader RF power from 0 to 30.': '将读写器 RF 功率设置为 0 到 30。', 'Power level': '功率级别', 'Persist setting on reader': '在读写器上保存设置', 'Apply': '应用', 'Connect a reader to change RF power.': '连接读写器以更改 RF 功率。',
-    'TAG TOOLS': '标签工具', 'Reader mode': '读写器模式', 'Automatic': '自动', 'Manual': '手动', 'Automatic EPC initialization': '自动初始化 EPC', 'Writes a zero EPC to each eligible tag found.': '为找到的每个符合条件的标签写入零 EPC。', 'Restart': '重新启动', 'Stop': '停止', 'Start': '开始',
+    'TAG TOOLS': '标签工具', 'Reader mode': '读写器模式', 'Automatic': '自动', 'Manual': '手动', 'Automatic EPC initialization': '自动初始化 EPC', 'Writes a zero EPC to each eligible tag found.': '为找到的每个符合条件的标签写入零 EPC。', 'Reset counters': '重置计数器', 'Stop': '停止', 'Start': '开始',
     'TAGS INITIALIZED THIS RUN': '本次已初始化标签数', 'Each eligible TID+EPC record is counted after the API confirms its write. Tags already set to 24 zeros are skipped.': 'API 确认写入后，才会计入符合条件的 TID+EPC 记录。已设置为 24 个零的标签将被跳过。',
     'Manual tag operations': '手动标签操作', 'Read inventory, write an EPC directly, or use a tag mask to target matching tags.': '读取盘点、直接写入 EPC，或使用标签掩码筛选目标标签。', 'Read': '读取', 'Read tags': '读取标签', 'New EPC · 24 hex characters': '新 EPC · 24 个十六进制字符', 'Write': '写入', 'Write EPC': '写入 EPC', 'TAG MASK': '标签掩码', 'Tag selection mask': '标签选择掩码', 'Filters inventory and limits write selection': '筛选盘点结果并限制写入选择', 'Memory bank': '存储区', 'Start address · bytes': '起始地址 · 字节', 'Match data · hex bytes': '匹配数据 · 十六进制字节', 'Set mask': '设置掩码', 'Clear mask': '清除掩码',
     'No tags returned by this inventory scan.': '本次盘点扫描未返回标签。', 'No inventory results yet. Select Read tags to scan.': '暂无盘点结果。选择读取标签以开始扫描。', 'EPC values must contain exactly 24 hexadecimal characters (12 bytes). A write replaces the selected tag’s EPC.': 'EPC 值必须恰好包含 24 个十六进制字符（12 字节）。写入会替换所选标签的 EPC。',
@@ -94,7 +94,7 @@ const translations = {
     'Connecting...': '正在连接...', 'Disconnecting...': '正在断开连接...', 'Scanning': '扫描中', 'Idle': '空闲', 'Mass Batch Initialize Tag': '批量初始化标签', 'Gate Authorization Tag': '闸机授权标签',
     'All Prohibited': '全部禁止', 'Entrance Gate': '入口闸机', 'Development Center': '研发中心', 'Sample Room': '样品室',
     'No mask set. EPC uses byte address 4; TID and USER use byte address 0.': '尚未设置掩码。EPC 使用字节地址 4；TID 和 USER 使用字节地址 0。',
-    'Connect a reader to initialize tags.': '连接读写器以初始化标签。', 'Counter reset · scanning now.': '计数器已重置 · 正在扫描。',
+    'Connect a reader to initialize tags.': '连接读写器以初始化标签。', 'Counters reset.': '计数器已重置。',
     'Example Menu #1': '示例菜单 #1', 'Example Menu #2': '示例菜单 #2', 'Example Menu #3': '示例菜单 #3',
     'PCCUID': 'PCCUID', 'Username': '用户名', 'Fullname': '全名', 'Employee Type': '员工类型', 'Not provided by IAM': 'IAM 未提供'
   }

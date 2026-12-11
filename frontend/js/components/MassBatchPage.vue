@@ -4,6 +4,7 @@ import { computed, onBeforeUnmount, reactive, watch } from 'vue';
 import ActivityLog from './ActivityLog.vue';
 
 const ZERO_EPC = '000000000000000000000000';
+const DEFAULT_SCAN_CAPTION = 'Scan 0 · --:--:--';
 const INITIAL_MASK_MESSAGE = 'No mask set. EPC uses byte address 4; TID and USER use byte address 0.';
 const TAG_COLUMNS = ['epc', 'tid', 'ant', 'rssi', 'pc', 'user', 'sensor'];
 
@@ -21,7 +22,6 @@ const emit = defineEmits(['reader-busy', 'reader-auto-state', 'epc-write']);
 const state = reactive({
   auto: false,
   busy: false,
-  restartBusy: false,
   timer: null,
   mask: null,
   mode: 'automatic',
@@ -36,7 +36,7 @@ const state = reactive({
   maskAddress: '4',
   maskData: '',
   maskStatus: INITIAL_MASK_MESSAGE,
-  scanCaption: 'Connect a reader to initialize tags.'
+  scanCaption: DEFAULT_SCAN_CAPTION
 });
 
 const canInteractManually = computed(() => Boolean(props.connectionId) && !state.busy && !state.auto && !props.readerSessionBusy);
@@ -151,18 +151,10 @@ async function automaticLoop() {
   }
 }
 
-async function beginAutomatic(reset = false) {
+async function beginAutomatic() {
   if (!props.connectionId || state.busy || props.readerSessionBusy) return;
   clearTimeout(state.timer);
   state.timer = null;
-
-  if (reset) {
-    state.initializedCount = 0;
-    state.scanNumber = 0;
-    state.processedRecords.clear();
-    state.skippedRecords.clear();
-    state.scanCaption = 'Counter reset · scanning now.';
-  }
 
   if (state.mask) {
     state.busy = true;
@@ -181,22 +173,14 @@ async function beginAutomatic(reset = false) {
   state.processedRecords.clear();
   state.skippedRecords.clear();
   state.auto = true;
-  props.log('INFO', reset ? 'Automatic initialization restarted.' : 'Automatic initialization started.');
+  props.log('INFO', 'Automatic initialization started.');
   automaticLoop();
 }
 
-async function restartAutomatic() {
-  if (!props.connectionId || props.readerSessionBusy || state.restartBusy || (state.busy && !state.auto)) return;
-  state.restartBusy = true;
-  try {
-    if (state.auto) {
-      stopAutomatic('');
-      while (state.busy) await new Promise((resolve) => setTimeout(resolve, 25));
-    }
-    await beginAutomatic(true);
-  } finally {
-    state.restartBusy = false;
-  }
+function resetAutomaticProgress() {
+  state.initializedCount = 0;
+  state.scanNumber = 0;
+  state.scanCaption = DEFAULT_SCAN_CAPTION;
 }
 
 async function runManual(action) {
@@ -302,7 +286,7 @@ defineExpose({ stopAutomatic, prepareReaderDisconnect });
           </div>
           <div class="auto-actions">
             <span class="gate-count">{{ translate('Count:') }} {{ state.inventoryCount }}</span>
-            <button class="button button-secondary" type="button" :disabled="!connectionId || !state.auto || props.readerSessionBusy || state.restartBusy" @click="restartAutomatic">{{ translate('Restart') }}</button>
+            <button class="button button-secondary" type="button" :disabled="!state.initializedCount && !state.scanNumber" @click="resetAutomaticProgress">{{ translate('Reset counters') }}</button>
             <button class="button button-primary" type="button" :disabled="!connectionId || props.readerSessionBusy || (state.busy && !state.auto)" @click="state.auto ? stopAutomatic() : beginAutomatic()">{{ translate(state.auto ? 'Stop' : 'Start') }}</button>
           </div>
         </div>
