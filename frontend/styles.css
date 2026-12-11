@@ -388,6 +388,8 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .address-field { width: 145px; }
 .mask-data-field { flex: 1; }
 .help-text { margin: 8px 0 0; line-height: 1.4; }
+.manual-table-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
+.manual-table-actions { display: flex; align-items: center; gap: 8px; }
 .table-wrap { min-height: 180px; overflow: auto; border: 1px solid var(--line); border-radius: 8px; }
 .manual-table-wrap { position: relative; }
 .manual-empty-state { position: absolute; inset: 32px 0 0; display: grid; place-items: center; padding: 12px; color: #98a3ae; font-size: 11px; text-align: center; }

@@ -215,6 +215,11 @@ async function readTags() {
   await runManual(() => inventory(true));
 }
 
+function clearManualTable() {
+  state.tags = [];
+  state.hasScanned = false;
+}
+
 async function setMask() {
   const data = state.maskData.replace(/\s/g, '');
   const address = Number(state.maskAddress);
@@ -315,7 +320,6 @@ defineExpose({ stopAutomatic, prepareReaderDisconnect });
           <p>{{ translate('Read inventory, write an EPC directly, or use a tag mask to target matching tags.') }}</p>
         </div>
         <div class="manual-actions">
-          <button class="button button-secondary" type="button" :disabled="!canInteractManually" @click="readTags">{{ translate('Read tags') }}</button>
           <label class="field epc-field"><span>{{ translate('New EPC · 24 hex characters') }}</span><input v-model="state.newEpc" type="text" maxlength="26" placeholder="0092000000000000AAC50000" :disabled="!canInteractManually" /></label>
           <button class="button button-primary" type="button" :disabled="!canInteractManually" @click="writeEpc">{{ translate('Write EPC') }}</button>
         </div>
@@ -329,6 +333,13 @@ defineExpose({ stopAutomatic, prepareReaderDisconnect });
             <button class="button button-quiet" type="button" :disabled="!connectionId || state.busy || state.auto" @click="removeMask">{{ translate('Clear mask') }}</button>
           </div>
           <p class="help-text">{{ translate(state.maskStatus) }}</p>
+        </div>
+        <div class="manual-table-toolbar">
+          <span class="gate-count">{{ translate('Count:') }} {{ state.tags.length }}</span>
+          <div class="manual-table-actions">
+            <button class="button button-quiet" type="button" :disabled="!state.tags.length" @click="clearManualTable">{{ translate('Clear table') }}</button>
+            <button class="button button-secondary" type="button" :disabled="!canInteractManually" @click="readTags">{{ translate('Read tags') }}</button>
+          </div>
         </div>
         <div class="table-wrap manual-table-wrap">
           <table>
