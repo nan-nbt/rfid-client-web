@@ -152,7 +152,9 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .global-reader-status { display: flex; min-height: 30px; align-items: center; justify-content: center; gap: 8px; padding: 0 11px; border: 1px solid var(--line); border-radius: 999px; background: var(--card); color: #526174; font-size: 10px; font-weight: 600; white-space: nowrap; }
 .global-reader-status-dot { width: 7px; height: 7px; flex: none; border-radius: 50%; background: #aab4bf; }
 .global-reader-status-dot[data-state="connected"] { background: #20a16d; box-shadow: 0 0 0 3px #e1f5eb; }
+.global-reader-status-dot[data-state="reading"] { background: #20a16d; box-shadow: 0 0 0 3px #e1f5eb; }
 .global-reader-status-dot[data-state="connecting"], .global-reader-status-dot[data-state="disconnecting"] { background: #dc9a26; box-shadow: 0 0 0 3px #fbf0dc; }
+.inventory-read-status { min-height: 24px; flex: none; padding: 0 9px; font-size: 9px; }
 .user-menu { position: relative; }
 .user-menu-trigger { display: flex; max-width: 190px; align-items: center; gap: 7px; padding: 7px 9px; border: 1px solid transparent; border-radius: 7px; background: transparent; color: #526174; font-size: 10px; cursor: pointer; }
 .user-menu-trigger:hover, .user-menu-trigger[aria-expanded="true"] { border-color: var(--line); background: #fff; color: #204fae; }
@@ -314,11 +316,12 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .gate-authorization-page { display: flex; flex-direction: column; gap: var(--card-gap); }
 .gate-authorization-page .connection-card, .gate-authorization-page .log-card { margin: 0; }
 .gate-controls, .gate-tags { min-width: 0; padding: 16px; }
-.gate-card-title { display: flex; min-height: var(--card-title-min-height); align-items: center; margin: -16px -16px 12px; padding: var(--card-title-padding-y) 16px; border-bottom: 1px solid var(--line); }
+.gate-card-title { display: flex; min-height: var(--card-title-min-height); align-items: center; justify-content: space-between; margin: -16px -16px 12px; padding: var(--card-title-padding-y) 16px; border-bottom: 1px solid var(--line); }
 .gate-card-title .eyebrow { margin: 0; }
 .gate-controls h2, .gate-tags h2 { margin: 0; color: var(--ink); font-size: 14px; }
 .gate-controls > h2 { margin-bottom: 10px; }
 .gate-card-description { margin: 4px 0 12px; color: var(--muted); font-size: 10px; line-height: 1.45; }
+.gate-inventory-heading { display: flex; align-items: center; gap: 10px; }
 .gate-inventory-heading .gate-card-description { margin-bottom: 0; }
 .gate-value { display: flex; align-items: center; justify-content: space-between; margin: 0 0 12px; padding: 10px 11px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
 .gate-value span { color: var(--muted); font-size: 10px; }
@@ -346,6 +349,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .gate-mode-note { margin: 10px 1px 0; color: var(--muted); font-size: 10px; line-height: 1.5; }
 .workspace-header { display: flex; min-height: var(--card-title-min-height); align-items: stretch; gap: 12px; padding: 0 13px; border-bottom: 1px solid var(--line); }
 .workspace-header > .eyebrow { align-self: center; margin: 0; white-space: nowrap; }
+.workspace-header > .inventory-read-status { align-self: center; margin-left: auto; }
 .mode-tabs { display: flex; align-items: stretch; gap: 3px; }
 .tab { position: relative; min-width: 76px; padding: 0 12px; border: 0; border-bottom: 2px solid transparent; background: transparent; color: #728091; font-size: 11px; font-weight: 600; cursor: pointer; }
 .tab:hover { color: #34465b; }

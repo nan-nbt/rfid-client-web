@@ -179,11 +179,19 @@ defineExpose({ prepareReaderDisconnect });
       </section>
 
       <section class="gate-tags card" aria-labelledby="gateTagsHeading">
-        <div class="gate-card-title"><p class="eyebrow">{{ translate('RFID INVENTORY') }}</p></div>
+        <div class="gate-card-title">
+          <p class="eyebrow">{{ translate('RFID INVENTORY') }}</p>
+          <span class="global-reader-status inventory-read-status" role="status" aria-live="polite">
+            <span class="global-reader-status-dot" :data-state="state.running ? 'reading' : 'idle'" aria-hidden="true"></span>
+            <span>{{ translate(state.running ? 'Scanning' : 'Idle') }}</span>
+          </span>
+        </div>
         <div class="gate-tags-toolbar">
           <div class="gate-inventory-heading">
-            <h2 id="gateTagsHeading">{{ translate('Scanned tags') }}</h2>
-            <p class="gate-card-description">{{ translate('View each scanned RFID Code and its four-character EPC authorization value.') }}</p>
+            <div>
+              <h2 id="gateTagsHeading">{{ translate('Scanned tags') }}</h2>
+              <p class="gate-card-description">{{ translate('View each scanned RFID Code and its four-character EPC authorization value.') }}</p>
+            </div>
           </div>
           <div class="mode-tabs" role="tablist" :aria-label="translate('Tag processing mode')">
             <button class="tab" :class="{ active: state.mode === 'read-only' }" type="button" role="tab" :aria-selected="state.mode === 'read-only'" :disabled="state.running" @click="state.mode = 'read-only'">{{ translate('Read Only') }}</button>

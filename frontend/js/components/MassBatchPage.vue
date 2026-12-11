@@ -274,12 +274,15 @@ defineExpose({ stopAutomatic, prepareReaderDisconnect });
           <button class="tab" :class="{ active: state.mode === 'automatic' }" type="button" role="tab" :aria-selected="state.mode === 'automatic'" aria-controls="automaticPanel" @click="state.mode = 'automatic'">{{ translate('Automatic') }}</button>
           <button class="tab" :class="{ active: state.mode === 'manual' }" type="button" role="tab" :aria-selected="state.mode === 'manual'" aria-controls="manualPanel" @click="state.mode = 'manual'">{{ translate('Manual') }}</button>
         </div>
+        <span class="global-reader-status inventory-read-status" role="status" aria-live="polite">
+          <span class="global-reader-status-dot" :data-state="state.auto ? 'reading' : 'idle'" aria-hidden="true"></span>
+          <span>{{ translate(state.auto ? 'Scanning' : 'Idle') }}</span>
+        </span>
       </div>
 
       <section v-show="state.mode === 'automatic'" class="tab-panel" role="tabpanel" id="automaticPanel">
         <div class="auto-toolbar">
           <div class="mode-copy">
-            <span class="mode-indicator" :class="{ active: state.auto }"></span>
             <div><strong>{{ translate('Automatic EPC initialization') }}</strong><small>{{ translate('Writes a zero EPC to each eligible tag found.') }}</small></div>
           </div>
           <div class="auto-actions">
