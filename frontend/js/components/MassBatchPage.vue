@@ -179,6 +179,7 @@ async function beginAutomatic() {
 
 function resetAutomaticProgress() {
   state.initializedCount = 0;
+  state.inventoryCount = 0;
   state.scanNumber = 0;
   state.scanCaption = DEFAULT_SCAN_CAPTION;
 }
