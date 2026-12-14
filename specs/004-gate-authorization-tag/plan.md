@@ -2,7 +2,7 @@
 
 ## Architecture
 
-- `frontend/js/components/ReaderSession.vue` renders separate READER SESSION and READER TUNNING cards in the application header panel, with the RF power card below the connection card. It persists the shared session ID, address, and port for the current tab; its pre-disconnect callback stops and drains page operations first.
+- `frontend/js/components/ReaderSession.vue` renders separate READER SESSION and READER TUNNING cards in the application header panel, with the tuning card below the connection card. Tuning exposes RF power plus GET/POST antenna operations for the active connection. It persists the shared session ID, address, and port for the current tab; its pre-disconnect callback stops and drains page operations first.
 - `frontend/js/components/GateAuthorizationPage.vue` uses the app-wide connection ID for authorization switches, read/write mode, inventory polling, table controls, and the activity log. It has no page-local reader configuration.
 - `frontend/js/App.vue` registers the page beneath the Main Menu and composes the feature with the shared API request and activity log functions.
 - The page uses existing same-origin RFID API proxy operations. No backend endpoint or upstream RFID API contract change is required.

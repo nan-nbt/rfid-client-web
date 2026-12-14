@@ -2,8 +2,8 @@ import { describeRequestError, requestWithFreshConnection } from './fresh-http-r
 
 export class RfidApiClient {
   static operations = new Map([
-    ['connect', 'GET'], ['disconnect', 'GET'], ['power', 'POST'], ['inventory', 'GET'],
-    ['write', 'POST'], ['mask', 'POST'], ['unmask', 'POST'], ['designate', 'POST']
+    ['connect', ['GET']], ['disconnect', ['GET']], ['power', ['POST']], ['antenna', ['GET', 'POST']], ['inventory', ['GET']],
+    ['write', ['POST']], ['mask', ['POST']], ['unmask', ['POST']], ['designate', ['POST']]
   ]);
 
   constructor(config, tokenProvider, fetchImpl = fetch, freshFetchImpl = requestWithFreshConnection) {
@@ -13,14 +13,15 @@ export class RfidApiClient {
     this.freshFetch = freshFetchImpl;
   }
 
-  expectedMethod(operation) { return RfidApiClient.operations.get(operation); }
+  expectedMethods(operation) { return RfidApiClient.operations.get(operation); }
 
-  async request(operation, search) {
+  async request(operation, search, method = this.expectedMethods(operation)?.[0]) {
+    if (!this.expectedMethods(operation)?.includes(method)) throw new Error(`Unsupported method ${method} for ${operation}.`);
     const token = await this.tokenProvider.getToken();
     const url = new URL(`${this.config.apiBase}/api/uhf/${operation}`);
     url.search = search;
     const requestOptions = {
-      method: this.expectedMethod(operation),
+      method,
       headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' }
     };
     let response;

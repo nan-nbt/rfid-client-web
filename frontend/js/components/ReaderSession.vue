@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, ref } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
 import { translate } from '../composables/use-language.js';
 
 const props = defineProps({
@@ -17,15 +17,42 @@ const readerIp = ref('');
 const readerPort = ref('8888');
 const readerPower = ref('20');
 const persistPower = ref(false);
+const enabledAntennas = ref([]);
+const antennaChoices = Array.from({ length: 16 }, (_, index) => index + 1);
+const persistAntennas = ref(false);
 const connecting = ref(false);
 const disconnecting = ref(false);
 const busy = ref(false);
 const powerStatus = ref(translate('Connect a reader to change RF power.'));
 const displayPowerStatus = computed(() => translate(powerStatus.value));
+const antennaStatus = ref(translate('Connect a reader to change antenna settings.'));
+const antennaLoadBusy = ref(false);
+let lastAntennaConnectionId = '';
+const displayAntennaStatus = computed(() => translate(antennaStatus.value));
 
 const connectionState = computed(() => connecting.value ? 'connecting' : props.connectionId ? 'connected' : 'disconnected');
 const connectionLabel = computed(() => translate(connecting.value ? 'Connecting…' : props.connectionId ? 'Connected' : 'Disconnected'));
 const sessionLabel = computed(() => props.connectionId ? `${translate('Session')} ${props.connectionId}` : translate('App authentication · no active session'));
+
+async function loadAntennas() {
+  const connectionId = props.connectionId;
+  if (!connectionId || antennaLoadBusy.value || lastAntennaConnectionId === connectionId) return;
+  antennaLoadBusy.value = true;
+  lastAntennaConnectionId = connectionId;
+  try {
+    const result = await props.request('GET', 'antenna', { connectionId: props.connectionId });
+    const antennas = result?.data?.antennas;
+    if (!Array.isArray(antennas)) throw new Error('The API response did not include data.antennas.');
+    enabledAntennas.value = antennas.filter((antenna) => Number.isInteger(antenna) && antenna >= 1 && antenna <= 16);
+    antennaStatus.value = translate('Current antenna selection loaded.');
+  } catch (error) {
+    if (lastAntennaConnectionId === connectionId) lastAntennaConnectionId = '';
+    antennaStatus.value = `${translate('Could not read antenna settings:')} ${error.message}`;
+    emit('log', 'CLIENT', error.message, false);
+  } finally {
+    antennaLoadBusy.value = false;
+  }
+}
 
 function persistSession(connectionId) {
   if (!props.sessionStorageKey) return;
@@ -74,6 +101,7 @@ async function connectReader(event) {
     emit('update:connectionId', connectionId);
     persistSession(connectionId);
     emit('update:connectionState', 'connected');
+    await loadAntennas();
     emit('log', 'INFO', `Connected to ${result?.data?.device_address || `${readerIp.value}:${readerPort.value}`}`);
   } catch (error) {
     emit('update:connectionId', '');
@@ -98,6 +126,8 @@ async function disconnectReader() {
     emit('update:connectionState', 'disconnected');
     persistSession('');
     powerStatus.value = translate('Connect a reader to change RF power.');
+    antennaStatus.value = translate('Connect a reader to change antenna settings.');
+    enabledAntennas.value = [];
     emit('log', 'INFO', 'Reader disconnected.');
   } catch (error) {
     emit('update:connectionState', 'connected');
@@ -109,7 +139,38 @@ async function disconnectReader() {
   }
 }
 
-onMounted(restoreSession);
+onMounted(() => {
+  restoreSession();
+  if (props.connectionId) loadAntennas();
+});
+watch(() => props.connectionId, (connectionId) => {
+  if (connectionId) loadAntennas();
+});
+
+async function applyAntennas() {
+  if (!props.connectionId) return;
+  busy.value = true;
+  emit('operation-change', true);
+  antennaStatus.value = translate('Applying antenna settings…');
+  try {
+    const save = persistAntennas.value;
+    const result = await props.request('POST', 'antenna', {
+      connectionId: props.connectionId,
+      antennas: enabledAntennas.value.slice().sort((left, right) => left - right),
+      save
+    });
+    const antennas = result?.data?.antennas;
+    if (!Array.isArray(antennas)) throw new Error('The API response did not include data.antennas.');
+    enabledAntennas.value = antennas.filter((antenna) => Number.isInteger(antenna) && antenna >= 1 && antenna <= 16);
+    antennaStatus.value = result?.data?.message || translate('Antenna settings applied.');
+  } catch (error) {
+    antennaStatus.value = `${translate('Could not update antenna settings:')} ${error.message}`;
+    emit('log', 'CLIENT', error.message, false);
+  } finally {
+    busy.value = false;
+    emit('operation-change', false);
+  }
+}
 
 async function applyPower(event) {
   if (!event.currentTarget.reportValidity()) return;
@@ -195,6 +256,27 @@ async function applyPower(event) {
           <button class="button button-primary" type="submit" :disabled="!connectionId || busy || operationBusy || automaticRunning">{{ translate('Apply') }}</button>
         </form>
         <p class="settings-note" aria-live="polite"><span class="note-icon" aria-hidden="true">i</span><span>{{ displayPowerStatus }}</span></p>
+    </section>
+    <section class="antenna-settings" aria-labelledby="antennaSettingsHeading">
+      <div class="settings-heading">
+        <h3 id="antennaSettingsHeading">{{ translate('Antenna settings') }}</h3>
+        <p>{{ translate('Select the reader antennas to use.') }}</p>
+      </div>
+      <form class="antenna-grid" @submit.prevent="applyAntennas">
+        <fieldset class="antenna-options" :disabled="!connectionId || busy || operationBusy || automaticRunning">
+          <legend>{{ translate('Enabled antennas') }}</legend>
+          <label v-for="antenna in antennaChoices" :key="antenna" class="antenna-option">
+            <input v-model="enabledAntennas" type="checkbox" :value="antenna" />
+            <span>{{ antenna }}</span>
+          </label>
+        </fieldset>
+        <label class="power-persist-field antenna-persist-field">
+          <input v-model="persistAntennas" type="checkbox" :disabled="!connectionId || busy || operationBusy || automaticRunning" />
+          <span>{{ translate('Persist setting on reader') }}</span>
+        </label>
+        <button class="button button-primary" type="submit" :disabled="!connectionId || busy || operationBusy || automaticRunning">{{ translate('Apply') }}</button>
+      </form>
+      <p class="settings-note" aria-live="polite"><span class="note-icon" aria-hidden="true">i</span><span>{{ displayAntennaStatus }}</span></p>
     </section>
   </section>
 </template>

@@ -24,7 +24,9 @@ export function useApiClient() {
   async function request(method, endpoint, params = {}) {
     const url = new URL(`${import.meta.env.BASE_URL}api/uhf/${endpoint}`, window.location.origin);
     for (const [key, value] of Object.entries(params)) {
-      if (value !== undefined && value !== null && value !== '') {
+      if (Array.isArray(value)) {
+        for (const item of value) url.searchParams.append(key, String(item));
+      } else if (value !== undefined && value !== null && value !== '') {
         url.searchParams.set(key, String(value));
       }
     }
