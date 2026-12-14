@@ -228,8 +228,8 @@ async function prepareReaderDisconnect() {
           <section ref="readerSessionDrawer" id="readerSessionPopover" v-show="readerSettingsOpen" class="reader-session-drawer" :aria-label="translate('Reader connection settings')">
             <div class="reader-session-drawer-heading">
               <div class="reader-session-popover-heading">
-                <h2>{{ translate('Reader connection') }}</h2>
-                <p>{{ translate('Manage the shared TCP reader connection and RF power for all workflows.') }}</p>
+                <h2>{{ translate('Configurations') }}</h2>
+                <p>{{ translate('Manage reader configuration and settings.') }}</p>
               </div>
               <button class="reader-session-drawer-close" type="button" :aria-label="translate('Close reader configuration')" :title="translate('Close configuration')" @click.stop="closeReaderSettings(true)">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>

@@ -16,7 +16,7 @@ const emit = defineEmits(['update:connectionId', 'update:connectionState', 'disc
 const READER_SETTLE_MS = 2000;
 const readerIp = ref('');
 const readerPort = ref('8888');
-const readerPower = ref('20');
+const readerPower = ref('0');
 const persistPower = ref(false);
 const enabledAntennas = ref([]);
 const antennaChoices = Array.from({ length: 16 }, (_, index) => index + 1);
@@ -168,7 +168,7 @@ async function disconnectReader() {
     persistSession('');
     lastPowerConnectionId.value = '';
     lastAntennaConnectionId = '';
-    readerPower.value = '20';
+    readerPower.value = '0';
     powerStatus.value = translate('Connect a reader to change RF power.');
     antennaStatus.value = translate('Connect a reader to change antenna settings.');
     enabledAntennas.value = [];
@@ -285,6 +285,7 @@ async function applyPower(event) {
   <section class="connection-card card reader-tuning-card" aria-labelledby="powerHeading">
     <div class="section-heading">
       <p class="eyebrow" id="powerHeading">{{ translate('READER TUNNING') }}</p>
+      <span v-if="settingsLoadInProgress" class="reader-settings-loading" role="status"><span class="connection-loading-spinner" aria-hidden="true"></span>{{ translate('Reading reader settings…') }}</span>
     </div>
     <section class="power-settings" aria-labelledby="powerSettingsHeading">
         <div class="settings-heading">
