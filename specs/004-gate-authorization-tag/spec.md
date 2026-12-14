@@ -8,7 +8,7 @@ Provide a separate RFID reader workflow for displaying and writing four gate aut
 
 - Open **Gate Authorization Tag** from **Main Menu**, below **Mass Batch Initialize Tag**.
 - Use the app-wide reader session configured from the header's Reader Session menu, including its TCP reader IP address and port.
-- Set RF power from 0 through 30 and optionally save the setting on the reader.
+- Set RF power from 0 through 30 in the separate **READER TUNNING** card below **READER SESSION**, and optionally save the setting on the reader.
 - Set authorization independently for All Prohibited, Entrance Gate, Development Center, and Sample Room. The displayed EPC suffix is a four-character binary value where `1` means authorized and `0` means unauthorized.
 - Read tags without changing them, or automatically write the selected authorization value as tags are scanned.
 - Review each scanned tag by its 20-hex RFID Code and the last four EPC characters. Do not show a barcode column.
@@ -19,7 +19,7 @@ Provide a separate RFID reader workflow for displaying and writing four gate aut
 - Switches appear bottom-to-top in the reference order: All Prohibited, Entrance Gate, Development Center, Sample Room. Their values form the EPC suffix in that order. Therefore, activating only Development Center yields `0010`.
 - EPCs must contain 24 hexadecimal characters. The first 20 characters are displayed as RFID Code; the last four are the authorization value.
 - A single application-wide connection ID and reader address are kept in browser `sessionStorage` for the current tab so they survive reloads and can be used to disconnect; successful disconnect clears the stored session. Both pages call existing server-proxied RFID operations with this shared connection ID; credentials remain server-side.
-- Reader connection and RF power controls are shared in the header and apply to both reader workflows.
+- Reader connection and RF power controls are shared by both reader workflows. The header panel separates them into a **READER SESSION** card and a **READER TUNNING** card below it.
 - **Read Only** continuously inventories tags while scanning is active and never writes EPC data.
 - **Written** continuously inventories tags while scanning is active. It processes each inventory record by its TID and EPC, skips a tag whose EPC suffix already equals the selected value, and selects each remaining tag with a full TID-bank mask before writing. It preserves the first 20 EPC characters and writes the current switch value into the final four characters. It clears the TID selection after each write so inventory can find the next records.
 - A successful write is remembered for the TID, RFID Code, source EPC snapshot, and selected value during the page session to avoid repeating a write against stale inventory results. Confirmed EPC writes from Mass Batch invalidate this cache, so Gate Authorization reevaluates tags after initialization. Records without a usable TID are skipped and logged because the API cannot target them individually.
@@ -41,7 +41,7 @@ Provide a separate RFID reader workflow for displaying and writing four gate aut
 8. The connected session ID is shown, survives a page reload in the same tab, and is sent on disconnect; Disconnect remains enabled while inventory polling runs.
 9. The page includes the shared Activity Log card with a working Clear log control.
 10. Clear table removes the current inventory rows without disconnecting or stopping active scanning.
-11. RF power can be set from 0 through 30 on the Gate Authorization reader session, with optional persistence and status feedback.
+11. RF power can be set from 0 through 30 in the separate **READER TUNNING** card below **READER SESSION**, with optional persistence and status feedback.
 12. The shared session ID is shown in the Reader Session menu.
 13. Clearing the Gate Activity Log does not clear Reader Session or Mass Batch activity entries.
 

@@ -1,6 +1,6 @@
 # RFIDAPI Main Methods API Guide
 
-**UHF reader connection, inventory, EPC writing, and tag selection**  
+**UHF reader connection, inventory, antenna and power control, EPC writing, and tag selection**  
 Version 1.2.0 | December 2026
 
 ## General information
@@ -20,6 +20,9 @@ Version 1.2.0 | December 2026
 | `GET` | `/api/uhf/connect` | Connect to reader | `ip`, `port` |
 | `GET` | `/api/uhf/disconnect` | Disconnect from reader | `connectionId` |
 | `POST` | `/api/uhf/power` | Set reader power | `connectionId`, `power` |
+| `GET` | `/api/uhf/power` | Read current reader power | `connectionId` |
+| `GET` | `/api/uhf/antenna` | Read enabled antennas | `connectionId` |
+| `POST` | `/api/uhf/antenna` | Set enabled antennas | `connectionId`; optional repeated `antennas`, optional `save` |
 | `GET` | `/api/uhf/inventory` | Read inventory tags | `connectionId` |
 | `POST` | `/api/uhf/write` | Write one EPC | `connectionId`, `epcCode` |
 | `POST` | `/api/uhf/mask` | Set tag mask | `connectionId`, `bank`, `startAddress`, `data` |
@@ -115,7 +118,48 @@ Return type: `CommonResult<DeviceConnectionData>`. The response includes the rea
 - `404 Not Found`: The connection ID is unknown.
 - `502 Bad Gateway`: The API could not disconnect from the reader.
 
-## 3. Set reader power
+## 3. Read reader power
+
+### Request
+
+```http
+GET /api/uhf/power?connectionId={connection-id}
+```
+
+| Parameter | Type | Required | Description |
+|---|---|---:|---|
+| `connectionId` | String | Yes | Active reader session ID. |
+
+### Example
+
+```http
+GET /api/uhf/power?connectionId=<connection-id>
+Authorization: Bearer <access-token>
+```
+
+### Success response
+
+Return type: `CommonResult<PowerData>`. `data.power` is the current reader power in dBm and `data.message` is `Read reader power successful`.
+
+```json
+{
+  "success": true,
+  "status_code": 200,
+  "message": "OK",
+  "timestamp": "<UTC timestamp>",
+  "data": {
+    "power": 12,
+    "message": "Read reader power successful"
+  }
+}
+```
+
+### Errors
+
+- `404 Not Found`: The connection ID is unknown.
+- `502 Bad Gateway`: The reader did not return its current power.
+
+## 4. Set reader power
 
 ### Request
 
@@ -159,7 +203,35 @@ Return type: `CommonResult<PowerData>`. `data.power` is the requested power and 
 - `404 Not Found`: The connection ID is unknown.
 - `502 Bad Gateway`: The reader rejected the power change.
 
-## 4. Read inventory tags
+## 5. Read enabled antennas
+
+### Request
+
+```http
+GET /api/uhf/antenna?connectionId={connection-id}
+```
+
+Returns enabled antenna numbers as an integer array. Antenna numbers range from 1 to 16.
+
+### Set enabled antennas
+
+```http
+POST /api/uhf/antenna?connectionId={connection-id}&antennas=1&antennas=3&save=false
+```
+
+Pass antenna numbers as repeated `antennas` query parameters. The supplied set replaces the current antenna selection; omit `antennas` to disable all antennas. Values must be unique integers from 1 to 16. `save` is optional and defaults to `false`; set it to `true` to retain the setting after power loss.
+
+### Success response
+
+The `data.antennas` array contains enabled antenna numbers. The response also includes a `data.message` describing the operation.
+
+### Errors
+
+- `400 Bad Request`: More than 16 antenna values were provided, antenna numbers are outside 1–16, or duplicates were provided.
+- `404 Not Found`: The connection ID is unknown.
+- `502 Bad Gateway`: The reader failed to get or set antenna status.
+
+## 6. Read inventory tags
 
 ### Request
 
@@ -209,7 +281,7 @@ Return type: `CommonResult<List<UhfTagInfo>>`. EPC values are compact hexadecima
 - `404 Not Found`: The connection ID is unknown.
 - `502 Bad Gateway`: The reader could not start an inventory scan.
 
-## 5. Write one EPC
+## 7. Write one EPC
 
 ### Request
 
@@ -254,7 +326,7 @@ Return type: `CommonResult<TagOperationData>`. `data.epc` is the compact hexadec
 - `404 Not Found`: The connection ID is unknown.
 - `502 Bad Gateway`: The reader did not complete the write.
 
-## 6. Set tag mask
+## 8. Set tag mask
 
 ### Request
 
@@ -314,7 +386,7 @@ Return type: `CommonResult<MaskData>`. `data.memory_bank` is the integer bank va
 - `404 Not Found`: The connection ID is unknown.
 - `502 Bad Gateway`: The API could not set the mask.
 
-## 7. Clear tag mask
+## 9. Clear tag mask
 
 ### Request
 
@@ -359,7 +431,7 @@ Return type: `CommonResult<UnmaskData>`. `data.memory_bank` is the integer bank 
 - `404 Not Found`: The connection ID is unknown.
 - `502 Bad Gateway`: The API could not clear the mask.
 
-## 8. Designate tag
+## 10. Designate tag
 
 ### Request
 
@@ -416,4 +488,3 @@ Return type: `CommonResult<MaskData>`. `data.memory_bank` is `1` (EPC), `data.ma
 | `502 Bad Gateway` | Reader connection or hardware operation failed. |
 
 For interactive requests, open the application root (`/`). The console shows the request URL, status, duration, and response body. Its main-method controls use the same parameters described above.
-

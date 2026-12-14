@@ -139,11 +139,10 @@ async function applyPower(event) {
 <template>
     <section class="connection-card card" aria-labelledby="connectionHeading">
     <div class="section-heading">
-      <div><p class="eyebrow" id="connectionHeading">{{ translate('Reader configuration') }}</p></div>
+      <div><p class="eyebrow" id="connectionHeading">{{ translate('READER SESSION') }}</p></div>
       <span class="session-id">{{ sessionLabel }}</span>
     </div>
-    <div class="reader-settings-grid">
-      <section class="connection-settings" aria-labelledby="connectionSettingsHeading">
+    <section class="connection-settings" aria-labelledby="connectionSettingsHeading">
         <div class="settings-heading">
           <h3 id="connectionSettingsHeading">{{ translate('Connection settings') }}</h3>
           <p>{{ translate('Connect using the reader IP address and port.') }}</p>
@@ -172,10 +171,16 @@ async function applyPower(event) {
         </form>
         <p class="settings-note"><span class="note-icon" aria-hidden="true">i</span><span>{{ translate("Sign-in is managed by Keycloak. RFID API calls use the app's service account.") }}</span></p>
       </section>
-      <div class="settings-divider" role="presentation"></div>
-      <section class="power-settings" aria-labelledby="powerHeading">
+    <span class="sr-only" role="status">{{ connectionLabel }}</span>
+  </section>
+
+  <section class="connection-card card reader-tuning-card" aria-labelledby="powerHeading">
+    <div class="section-heading">
+      <p class="eyebrow" id="powerHeading">{{ translate('READER TUNNING') }}</p>
+    </div>
+    <section class="power-settings" aria-labelledby="powerSettingsHeading">
         <div class="settings-heading">
-          <h3 id="powerHeading">{{ translate('RF power settings') }}</h3>
+          <h3 id="powerSettingsHeading">{{ translate('RF power settings') }}</h3>
           <p>{{ translate('Set reader RF power from 0 to 30.') }}</p>
         </div>
         <form class="power-grid" @submit.prevent="applyPower">
@@ -190,8 +195,6 @@ async function applyPower(event) {
           <button class="button button-primary" type="submit" :disabled="!connectionId || busy || operationBusy || automaticRunning">{{ translate('Apply') }}</button>
         </form>
         <p class="settings-note" aria-live="polite"><span class="note-icon" aria-hidden="true">i</span><span>{{ displayPowerStatus }}</span></p>
-      </section>
-    </div>
-    <span class="sr-only" role="status">{{ connectionLabel }}</span>
+    </section>
   </section>
 </template>
