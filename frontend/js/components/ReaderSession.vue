@@ -13,6 +13,7 @@ const props = defineProps({
 
 const emit = defineEmits(['update:connectionId', 'update:connectionState', 'disconnecting', 'operation-change', 'log']);
 
+const READER_SETTLE_MS = 2000;
 const readerIp = ref('');
 const readerPort = ref('8888');
 const readerPower = ref('20');
@@ -24,15 +25,56 @@ const connecting = ref(false);
 const disconnecting = ref(false);
 const busy = ref(false);
 const powerStatus = ref(translate('Connect a reader to change RF power.'));
+const powerLoadBusy = ref(false);
+const lastPowerConnectionId = ref('');
 const displayPowerStatus = computed(() => translate(powerStatus.value));
 const antennaStatus = ref(translate('Connect a reader to change antenna settings.'));
 const antennaLoadBusy = ref(false);
 let lastAntennaConnectionId = '';
+let settingsLoadInProgress = false;
 const displayAntennaStatus = computed(() => translate(antennaStatus.value));
 
 const connectionState = computed(() => connecting.value ? 'connecting' : props.connectionId ? 'connected' : 'disconnected');
 const connectionLabel = computed(() => translate(connecting.value ? 'Connecting…' : props.connectionId ? 'Connected' : 'Disconnected'));
 const sessionLabel = computed(() => props.connectionId ? `${translate('Session')} ${props.connectionId}` : translate('App authentication · no active session'));
+
+async function loadReaderSettings() {
+  if (!props.connectionId || settingsLoadInProgress || busy.value || props.operationBusy || props.automaticRunning) return;
+  settingsLoadInProgress = true;
+  busy.value = true;
+  emit('operation-change', true);
+  const connectionId = props.connectionId;
+  try {
+    await new Promise((resolve) => setTimeout(resolve, READER_SETTLE_MS));
+    if (props.connectionId !== connectionId) return;
+    await loadPower();
+    await loadAntennas();
+  } finally {
+    settingsLoadInProgress = false;
+    busy.value = false;
+    emit('operation-change', false);
+  }
+}
+
+async function loadPower() {
+  const connectionId = props.connectionId;
+  if (!connectionId || powerLoadBusy.value || lastPowerConnectionId.value === connectionId) return;
+  powerLoadBusy.value = true;
+  lastPowerConnectionId.value = connectionId;
+  try {
+    const result = await props.request('GET', 'power', { connectionId });
+    const power = result?.data?.power;
+    if (!Number.isInteger(power) || power < 0 || power > 30) throw new Error('The API response did not include a supported data.power value.');
+    readerPower.value = String(power);
+    powerStatus.value = result?.data?.message || `${translate('Current reader power is')} ${power}.`;
+  } catch (error) {
+    if (lastPowerConnectionId.value === connectionId) lastPowerConnectionId.value = '';
+    powerStatus.value = `${translate('Could not read RF power:')} ${error.message}`;
+    emit('log', 'CLIENT', error.message, false);
+  } finally {
+    powerLoadBusy.value = false;
+  }
+}
 
 async function loadAntennas() {
   const connectionId = props.connectionId;
@@ -101,7 +143,6 @@ async function connectReader(event) {
     emit('update:connectionId', connectionId);
     persistSession(connectionId);
     emit('update:connectionState', 'connected');
-    await loadAntennas();
     emit('log', 'INFO', `Connected to ${result?.data?.device_address || `${readerIp.value}:${readerPort.value}`}`);
   } catch (error) {
     emit('update:connectionId', '');
@@ -125,6 +166,9 @@ async function disconnectReader() {
     emit('update:connectionId', '');
     emit('update:connectionState', 'disconnected');
     persistSession('');
+    lastPowerConnectionId.value = '';
+    lastAntennaConnectionId = '';
+    readerPower.value = '20';
     powerStatus.value = translate('Connect a reader to change RF power.');
     antennaStatus.value = translate('Connect a reader to change antenna settings.');
     enabledAntennas.value = [];
@@ -141,10 +185,10 @@ async function disconnectReader() {
 
 onMounted(() => {
   restoreSession();
-  if (props.connectionId) loadAntennas();
+  if (props.connectionId) loadReaderSettings();
 });
 watch(() => props.connectionId, (connectionId) => {
-  if (connectionId) loadAntennas();
+  if (connectionId) loadReaderSettings();
 });
 
 async function applyAntennas() {
@@ -186,7 +230,10 @@ async function applyPower(event) {
     powerStatus.value = translate('Applying RF power setting…');
   try {
     const result = await props.request('POST', 'power', { connectionId: props.connectionId, power, save });
-    powerStatus.value = result?.data?.message || `${translate('Reader power set to')} ${result?.data?.power ?? power}${save ? ` ${translate('and saved')}` : ''}.`;
+    const appliedPower = result?.data?.power ?? power;
+    readerPower.value = String(appliedPower);
+    lastPowerConnectionId.value = props.connectionId;
+    powerStatus.value = result?.data?.message || `${translate('Reader power set to')} ${appliedPower}${save ? ` ${translate('and saved')}` : ''}.`;
   } catch (error) {
     powerStatus.value = `${translate('Could not update RF power:')} ${error.message}`;
     emit('log', 'CLIENT', error.message, false);

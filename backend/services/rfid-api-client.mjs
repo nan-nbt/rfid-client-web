@@ -2,7 +2,7 @@ import { describeRequestError, requestWithFreshConnection } from './fresh-http-r
 
 export class RfidApiClient {
   static operations = new Map([
-    ['connect', ['GET']], ['disconnect', ['GET']], ['power', ['POST']], ['antenna', ['GET', 'POST']], ['inventory', ['GET']],
+    ['connect', ['GET']], ['disconnect', ['GET']], ['power', ['GET', 'POST']], ['antenna', ['GET', 'POST']], ['inventory', ['GET']],
     ['write', ['POST']], ['mask', ['POST']], ['unmask', ['POST']], ['designate', ['POST']]
   ]);
 
