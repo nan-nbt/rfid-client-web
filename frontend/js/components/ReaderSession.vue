@@ -252,7 +252,7 @@ async function applyPower(event) {
     </div>
     <section class="connection-settings" aria-labelledby="connectionSettingsHeading">
         <div class="settings-heading">
-          <h3 id="connectionSettingsHeading">{{ translate('Connection settings') }}</h3>
+          <h3 id="connectionSettingsHeading">{{ translate('Connection') }}</h3>
           <p>{{ translate('Connect using the reader IP address and port.') }}</p>
         </div>
         <form class="connection-grid" @submit.prevent="connectReader">
@@ -289,7 +289,7 @@ async function applyPower(event) {
     </div>
     <section class="power-settings" aria-labelledby="powerSettingsHeading">
         <div class="settings-heading">
-          <h3 id="powerSettingsHeading">{{ translate('RF power settings') }}</h3>
+          <h3 id="powerSettingsHeading">{{ translate('RF power') }}</h3>
           <p>{{ translate('Set reader RF power from 0 to 30.') }}</p>
         </div>
         <form class="power-grid" @submit.prevent="applyPower">
@@ -307,7 +307,7 @@ async function applyPower(event) {
     </section>
     <section class="antenna-settings" aria-labelledby="antennaSettingsHeading">
       <div class="settings-heading">
-        <h3 id="antennaSettingsHeading">{{ translate('Antenna settings') }}</h3>
+        <h3 id="antennaSettingsHeading">{{ translate('Antenna') }}</h3>
         <p>{{ translate('Select the reader antennas to use.') }}</p>
       </div>
       <form class="antenna-grid" @submit.prevent="applyAntennas">
