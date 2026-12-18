@@ -11,7 +11,7 @@ Provide a separate RFID reader workflow for displaying and writing four gate aut
 - Set RF power from 0 through 30 and configure enabled reader antennas 1–16 in the separate **READER TUNNING** card below **READER SESSION**; optionally save either setting on the reader.
 - Set authorization independently for All Prohibited, Entrance Gate, Development Center, and Sample Room. The displayed EPC suffix is a four-character binary value where `1` means authorized and `0` means unauthorized.
 - Read tags without changing them, or automatically write the selected authorization value as tags are scanned.
-- Review each scanned tag by its 20-hex RFID Code and the last four EPC characters. Do not show a barcode column.
+- Review each scanned tag by its 20-hex RFID Code and the last four EPC characters. Show a separate, empty Barcode Information table beneath Scanned tags, with no barcode data connected yet.
 - Review recent reader/API activity and clear the activity log from its card; keep its activity entries separate from Reader Session and Mass Batch logs. Clear the current inventory table independently.
 
 ## Behavior
@@ -46,6 +46,7 @@ Provide a separate RFID reader workflow for displaying and writing four gate aut
 13. Antenna controls are unavailable without an active reader connection and display status or API errors.
 14. The shared session ID is shown in the Reader Session menu.
 15. Clearing the Gate Activity Log does not clear Reader Session or Mass Batch activity entries.
+16. The RFID INVENTORY card shows a Barcode Information table immediately beneath Scanned tags, with a Barcode heading and translated empty-state message; no barcode values or additional RFID API calls are used.
 
 ## Boundaries and limitations
 

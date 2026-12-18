@@ -7,6 +7,7 @@
 - `frontend/js/App.vue` registers the page beneath the Main Menu and composes the feature with the shared API request and activity log functions.
 - The page uses existing same-origin RFID API proxy operations. No backend endpoint or upstream RFID API contract change is required.
 - The page composes the shared `ActivityLog.vue` card and clear-log action; the inventory card has a separate control for clearing its current table rows.
+- The RFID INVENTORY card places a display-only, empty Barcode Information table directly below Scanned tags. It adds no barcode data source or RFID request.
 - App supplies a separate `useApiClient()` instance to Gate Authorization, Reader Session, and Mass Batch so their activity entries and clear actions remain isolated.
 - `frontend/styles.css` supplies responsive layout and switch styling consistent with the existing application.
 

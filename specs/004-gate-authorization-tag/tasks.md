@@ -16,3 +16,5 @@
 - [x] Prevent automatic replay after an EPC write error.
 - [x] Update responsive styling and project as-built documentation.
 - [x] Build the frontend to validate Vue compilation.
+- [x] Add the empty Barcode Information table below Scanned tags, with three-language labels and an empty state; update the feature spec and as-built plan.
+- [x] Verify the barcode table placement, empty state, and translations with focused tests and a production frontend build.

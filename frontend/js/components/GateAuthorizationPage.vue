@@ -213,6 +213,16 @@ defineExpose({ prepareReaderDisconnect });
           </table>
           <div v-if="!displayedTags.length" class="gate-empty-state">{{ translate(state.hasScanned ? 'No valid 24-hex EPCs returned by this inventory scan.' : 'Start a scan to read tags.') }}</div>
         </div>
+        <section class="barcode-information" aria-labelledby="barcodeInformationHeading">
+          <h2 id="barcodeInformationHeading">{{ translate('Barcode Information') }}</h2>
+          <div class="table-wrap gate-barcode-table-wrap">
+            <table>
+              <thead><tr><th>{{ translate('Barcode') }}</th></tr></thead>
+              <tbody></tbody>
+            </table>
+            <div class="gate-barcode-empty-state">{{ translate('No barcode information available.') }}</div>
+          </div>
+        </section>
         <div class="panel-note gate-mode-note"><span class="note-icon" aria-hidden="true">i</span> {{ translate(state.mode === 'read-only' ? 'Read Only displays inventory and never writes EPC data.' : 'Written mode writes the current four-bit value when a scanned tag does not already have it.') }}</div>
       </section>
     </div>

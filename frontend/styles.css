@@ -360,6 +360,11 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .gate-count { color: var(--muted); font-size: 10px; white-space: nowrap; }
 .gate-table-wrap { position: relative; min-height: 360px; max-height: 58vh; }
 .gate-table-wrap th, .gate-table-wrap td { width: 33.333%; }
+.barcode-information { margin-top: 16px; }
+.barcode-information h2 { margin: 0 0 8px; color: var(--ink); font-size: 13px; }
+.gate-barcode-table-wrap { position: relative; min-height: 74px; }
+.gate-barcode-table-wrap th { width: 100%; }
+.gate-barcode-empty-state { position: absolute; inset: 32px 0 0; display: grid; place-items: center; padding: 12px; color: #98a3ae; font-size: 11px; text-align: center; }
 .gate-empty-state { position: absolute; inset: 32px 0 0; display: grid; place-items: center; padding: 12px; color: #98a3ae; font-size: 11px; text-align: center; }
 .gate-mode-note { margin: 10px 1px 0; color: var(--muted); font-size: 10px; line-height: 1.5; }
 .workspace-header { display: flex; min-height: var(--card-title-min-height); align-items: stretch; gap: 12px; padding: 0 13px; border-bottom: 1px solid var(--line); }
