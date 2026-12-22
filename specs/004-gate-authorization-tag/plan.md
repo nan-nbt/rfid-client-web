@@ -7,7 +7,7 @@
 - `frontend/js/App.vue` registers the page beneath the Main Menu and composes the feature with the shared API request and activity log functions.
 - The page uses existing same-origin RFID API proxy operations. No backend endpoint or upstream RFID API contract change is required.
 - The page composes the shared `ActivityLog.vue` card and clear-log action; the inventory card has a separate control for clearing its current table rows.
-- The RFID INVENTORY card displays the barcode records returned for the distinct valid RFID codes in the latest scan. Its 14 Oracle columns are horizontally scrollable, with loading, error, empty-result, and pre-scan messages.
+- The RFID INVENTORY card keeps independent inventory state for Read Only and Written. Read Only displays the latest scan's tags and barcode rows; repeated scans with unchanged RFID-code sets preserve loaded barcode data. Clearing a mode resets its lookup signature so rescanning the same code triggers a fresh lookup. Written accumulates only confirmed successful EPC writes, preserves them across subsequent scans and mode switches, and clears them only when the user clears that mode's table. Barcode lookups are independently revision-checked and retried per mode.
 - `frontend/js/components/GateAuthorizationPage.vue` ties each lookup to a sorted RFID-code signature and discards superseded responses so prior scans cannot overwrite current results.
 - `frontend/js/composables/use-api-client.js` directs barcode-information requests to the authenticated app route while preserving the existing RFID API request path.
 - `backend/http/app-server.mjs` protects `/api/barcode-information` with the existing app session and dispatches it to the barcode controller. The controller requires a same-origin GET and validates 20-hex codes.
@@ -26,8 +26,9 @@
 
 ## Write behavior
 
-- Read Only scans without writes.
-- Written mode processes each TID+EPC inventory record, skips records already carrying the selected suffix, and applies a full TID-bank mask before writing so each physical tag is selected independently. It clears the TID selector after each write so subsequent inventory can find other tags. Successful writes are remembered by TID, RFID Code, and suffix for this page session. Records without a usable TID are skipped and logged because the API cannot target them individually.
+- Read Only scans without writes and replaces its temporary displayed tags on each inventory response.
+- Written mode processes each TID+EPC inventory record, skips records already carrying the selected suffix, and applies a full TID-bank mask before writing so each physical tag is selected independently. It clears the TID selector after each write so subsequent inventory can find other tags. Only successful EPC writes are added to the retained Written table; a later successful write for the same TID/RFID Code updates its row. Successful writes are also remembered by TID, RFID Code, and suffix for this page session. Records without a usable TID are skipped and logged because the API cannot target them individually.
+- Clear table clears only the active mode's tags and barcode rows; switching modes does not discard either mode's state.
 - A write error ends polling because the upstream operation may have succeeded despite a lost response. The page does not replay that write automatically.
 - Leaving the page cancels its browser polling timer. Disconnect remains an explicit operator action.
 - Disconnect is enabled during polling, stops new scans, waits for the in-flight request to finish, and then uses the stored connection ID. A failed disconnect retains the ID so the operator can retry.

@@ -18,4 +18,6 @@
 - [x] Build the frontend to validate Vue compilation.
 - [x] Add the Barcode Information table below Scanned tags with all 14 columns, three-language labels, and loading/error/empty states; connect scanned RFID codes to the authenticated, scoped, read-only Oracle barcode endpoint.
 - [x] Update the feature spec, as-built plan, application spec, `.env.example`, and Docker deployment instructions for server-side Oracle barcode lookup.
-- [x] Verify the browser-to-Oracle path against the configured DEV system, confirm authentication/input/origin rejection, and complete the security review; no test files were added.
+- [x] Verify the browser-to-Oracle path against the configured DEV system, confirm authentication/input/origin rejection, and complete the security review.
+- [x] Keep Read Only and Written inventory/barcode data separate; Written mode retains confirmed successful EPC writes until its table is cleared, verified by nine inventory-state tests and a frontend build.
+- [ ] Verify the authenticated Read Only/Written inventory and successful-write retention flow in the actual app UI against a reachable DEV/test RFID reader; the app was started through its own entry point and its login redirect and unauthenticated API protection were observed, but this environment provides no controllable authenticated browser or reachable reader, so the clear-and-rescan UI action could not be performed.

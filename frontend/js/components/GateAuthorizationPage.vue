@@ -2,6 +2,7 @@
 import { translate } from '../composables/use-language.js';
 import { computed, onBeforeUnmount, reactive, watch } from 'vue';
 import ActivityLog from './ActivityLog.vue';
+import { barcodeCodesForMode, clearModeInventory, createModeInventory, markBarcodeLookupStarted, recordReadOnlyInventory, recordSuccessfulWrite, shouldLookupBarcodes } from './gate-inventory-state.js';
 
 const props = defineProps({
   connectionId: { type: String, default: '' },
@@ -45,21 +46,19 @@ const state = reactive({
   mode: 'read-only',
   timer: null,
   gates: { prohibited: false, entrance: false, development: false, sample: false },
-  tags: [],
-  hasScanned: false,
-  barcodeRows: [],
-  barcodeStatus: 'idle',
-  barcodeRetryTimer: null,
+  inventoryByMode: createModeInventory(),
+  barcodeRetryTimers: { readOnly: null, written: null },
   writtenSuffixByTag: new Map(),
   unselectableTagKeys: new Set()
 });
 
 const authorization = computed(() => gates.map((gate) => state.gates[gate.id] ? '1' : '0').join(''));
-const displayedTags = computed(() => state.tags.map((tag) => tagParts(tag)).filter(Boolean));
-const scannedRfidCodes = computed(() => [...new Set(displayedTags.value.map((tag) => tag.code))].sort());
+const activeInventory = computed(() => state.inventoryByMode[state.mode === 'read-only' ? 'readOnly' : 'written']);
+const displayedTags = computed(() => activeInventory.value.tags.map((tag) => tagParts(tag)).filter(Boolean));
+const scannedRfidCodes = computed(() => barcodeCodesForMode(state.inventoryByMode, state.mode));
 const scannedRfidCodeSignature = computed(() => scannedRfidCodes.value.join(','));
-const displayedBarcodeRows = computed(() => state.barcodeRows);
-let barcodeRequestRevision = 0;
+const displayedBarcodeRows = computed(() => activeInventory.value.barcodeRows);
+let barcodeRequestRevision = { readOnly: 0, written: 0 };
 let activeScan = null;
 
 watch(() => state.busy, (busy) => emit('reader-busy', busy), { immediate: true });
@@ -73,36 +72,44 @@ function tagParts(tag) {
   return { tid, epc, code: epc.slice(0, 20), authorization: epc.slice(-4), identity: `${tid}:${epc.slice(0, 20)}` };
 }
 
-async function loadBarcodeInformation(codes) {
-  const revision = ++barcodeRequestRevision;
+function activeModeKey() {
+  return state.mode === 'read-only' ? 'readOnly' : 'written';
+}
+
+async function loadBarcodeInformation(codes, modeKey = activeModeKey()) {
+  const revision = ++barcodeRequestRevision[modeKey];
+  const inventory = state.inventoryByMode[modeKey];
   if (!codes.length) {
-    state.barcodeRows = [];
-    state.barcodeStatus = state.hasScanned ? 'empty' : 'idle';
+    inventory.barcodeRows = [];
+    inventory.barcodeStatus = inventory.hasScanned ? 'empty' : 'idle';
     return;
   }
 
-  state.barcodeRows = [];
-  state.barcodeStatus = 'loading';
+  markBarcodeLookupStarted(inventory, codes);
   try {
     const result = await props.request('GET', 'barcode-information', { rfidCode: codes });
-    if (revision !== barcodeRequestRevision) return;
-    state.barcodeRows = Array.isArray(result.data) ? result.data : [];
-    state.barcodeStatus = state.barcodeRows.length ? 'loaded' : 'empty';
+    if (revision !== barcodeRequestRevision[modeKey]) return;
+    inventory.barcodeRows = Array.isArray(result.data) ? result.data : [];
+    inventory.barcodeStatus = inventory.barcodeRows.length ? 'loaded' : 'empty';
   } catch (error) {
-    if (revision !== barcodeRequestRevision) return;
-    state.barcodeRows = [];
-    state.barcodeStatus = 'error';
-    state.barcodeRetryTimer = setTimeout(() => {
-      if (revision === barcodeRequestRevision) void loadBarcodeInformation(codes);
+    if (revision !== barcodeRequestRevision[modeKey]) return;
+    inventory.barcodeRows = [];
+    inventory.barcodeStatus = 'error';
+    state.barcodeRetryTimers[modeKey] = setTimeout(() => {
+      if (revision === barcodeRequestRevision[modeKey]) void loadBarcodeInformation(codes, modeKey);
     }, 5000);
     props.log('CLIENT', `Barcode information lookup failed: ${error.message}`, '', false);
   }
 }
 
-watch([scannedRfidCodeSignature, () => state.hasScanned], ([signature, hasScanned]) => {
-  if (state.barcodeRetryTimer) clearTimeout(state.barcodeRetryTimer);
-  state.barcodeRetryTimer = null;
-  if (hasScanned) void loadBarcodeInformation(signature ? signature.split(',') : []);
+watch([scannedRfidCodeSignature, () => activeInventory.value.hasScanned, () => activeInventory.value.barcodeStatus, () => state.mode], ([signature, hasScanned, barcodeStatus, mode]) => {
+  const modeKey = mode === 'read-only' ? 'readOnly' : 'written';
+  const inventory = state.inventoryByMode[modeKey];
+  const codes = signature ? signature.split(',') : [];
+  if (!shouldLookupBarcodes(inventory, codes)) return;
+  if (state.barcodeRetryTimers[modeKey]) clearTimeout(state.barcodeRetryTimers[modeKey]);
+  state.barcodeRetryTimers[modeKey] = null;
+  void loadBarcodeInformation(codes, modeKey);
 });
 
 function stopReading() {
@@ -134,6 +141,7 @@ async function writeAuthorization(record, targetSuffix) {
       epcCode: `${record.code}${targetSuffix}`
     });
     state.writtenSuffixByTag.set(`${record.identity}:${record.epc}`, targetSuffix);
+    recordSuccessfulWrite(state.inventoryByMode, record, targetSuffix);
     props.log('SUCCESS', `Authorization ${targetSuffix} written to tag TID ${record.tid} · RFID Code ${record.code}`, '', true);
     completed = true;
   } catch (error) {
@@ -163,8 +171,7 @@ async function scan() {
   try {
     const result = await props.request('GET', 'inventory', { connectionId: props.connectionId });
     const tags = Array.isArray(result.data) ? result.data : [];
-    state.tags = tags;
-    state.hasScanned = true;
+    if (state.mode === 'read-only') recordReadOnlyInventory(state.inventoryByMode, tags);
 
     if (state.mode === 'written') {
       const targetSuffix = authorization.value;
@@ -210,19 +217,20 @@ function startReading() {
 }
 
 function clearInventoryTable() {
-  barcodeRequestRevision++;
-  if (state.barcodeRetryTimer) clearTimeout(state.barcodeRetryTimer);
-  state.barcodeRetryTimer = null;
-  state.tags = [];
-  state.hasScanned = false;
-  state.barcodeRows = [];
-  state.barcodeStatus = 'idle';
+  const modeKey = activeModeKey();
+  barcodeRequestRevision[modeKey]++;
+  if (state.barcodeRetryTimers[modeKey]) clearTimeout(state.barcodeRetryTimers[modeKey]);
+  state.barcodeRetryTimers[modeKey] = null;
+  clearModeInventory(state.inventoryByMode, modeKey);
 }
 
 onBeforeUnmount(() => {
-  barcodeRequestRevision++;
+  barcodeRequestRevision.readOnly++;
+  barcodeRequestRevision.written++;
   stopReading();
-  if (state.barcodeRetryTimer) clearTimeout(state.barcodeRetryTimer);
+  for (const timer of Object.values(state.barcodeRetryTimers)) {
+    if (timer) clearTimeout(timer);
+  }
 });
 defineExpose({ prepareReaderDisconnect });
 </script>
@@ -259,12 +267,12 @@ defineExpose({ prepareReaderDisconnect });
             </div>
           </div>
           <div class="mode-tabs" role="tablist" :aria-label="translate('Tag processing mode')">
-            <button class="tab" :class="{ active: state.mode === 'read-only' }" type="button" role="tab" :aria-selected="state.mode === 'read-only'" :disabled="state.running" @click="state.mode = 'read-only'">{{ translate('Read Only') }}</button>
-            <button class="tab" :class="{ active: state.mode === 'written' }" type="button" role="tab" :aria-selected="state.mode === 'written'" :disabled="state.running" @click="state.mode = 'written'">{{ translate('Written') }}</button>
+            <button class="tab" :class="{ active: state.mode === 'read-only' }" type="button" role="tab" :aria-selected="state.mode === 'read-only'" :disabled="state.running || state.busy" @click="state.mode = 'read-only'">{{ translate('Read Only') }}</button>
+            <button class="tab" :class="{ active: state.mode === 'written' }" type="button" role="tab" :aria-selected="state.mode === 'written'" :disabled="state.running || state.busy" @click="state.mode = 'written'">{{ translate('Written') }}</button>
           </div>
           <div class="gate-scan-actions">
-            <span class="gate-count">Count: {{ state.tags.length }}</span>
-            <button class="button button-quiet" type="button" :disabled="!state.tags.length" @click="clearInventoryTable">{{ translate('Clear table') }}</button>
+            <span class="gate-count">Count: {{ activeInventory.tags.length }}</span>
+            <button class="button button-quiet" type="button" :disabled="!activeInventory.tags.length && !activeInventory.barcodeRows.length" @click="clearInventoryTable">{{ translate('Clear table') }}</button>
             <button class="button button-primary" type="button" :disabled="!props.connectionId || props.readerSessionBusy || (state.busy && !state.running)" @click="state.running ? stopReading() : startReading()">{{ translate(state.running ? 'Stop' : 'Start') }}</button>
           </div>
         </div>
@@ -277,7 +285,7 @@ defineExpose({ prepareReaderDisconnect });
               </tr>
             </tbody>
           </table>
-          <div v-if="!displayedTags.length" class="gate-empty-state">{{ translate(state.hasScanned ? 'No valid 24-hex EPCs returned by this inventory scan.' : 'Start a scan to read tags.') }}</div>
+          <div v-if="!displayedTags.length" class="gate-empty-state">{{ translate(activeInventory.hasScanned ? 'No valid 24-hex EPCs returned by this inventory scan.' : 'Start a scan to read tags.') }}</div>
         </div>
         <div class="panel-note gate-mode-note"><span class="note-icon" aria-hidden="true">i</span> {{ translate(state.mode === 'read-only' ? 'Read Only displays inventory and never writes EPC data.' : 'Written mode writes the current four-bit value when a scanned tag does not already have it.') }}</div>
         <section class="barcode-information" aria-labelledby="barcodeInformationHeading">
@@ -289,7 +297,7 @@ defineExpose({ prepareReaderDisconnect });
             <div class="gate-barcode-count" role="status" aria-live="polite">{{ translate('Record:') }} {{ displayedBarcodeRows.length }}</div>
           </div>
           <span v-for="column in barcodeColumns" :key="column.key" class="sr-only">{{ translate(column.label) }}</span>
-          <div class="table-wrap gate-barcode-table-wrap" :class="{ 'has-rows': displayedBarcodeRows.length }" :aria-busy="state.barcodeStatus === 'loading'" :aria-label="translate('Barcode Information')">
+          <div class="table-wrap gate-barcode-table-wrap" :class="{ 'has-rows': displayedBarcodeRows.length }" :aria-busy="activeInventory.barcodeStatus === 'loading'" :aria-label="translate('Barcode Information')">
             <table>
               <thead><tr><th v-for="column in barcodeColumns" :key="column.key" class="barcode-column">{{ translate(column.label) }}</th></tr></thead>
               <tbody>
@@ -298,8 +306,8 @@ defineExpose({ prepareReaderDisconnect });
                 </tr>
               </tbody>
             </table>
-            <div v-if="state.barcodeStatus !== 'loaded'" class="gate-barcode-empty-state" :class="{ error: state.barcodeStatus === 'error' }" role="status" aria-live="polite">
-              {{ state.barcodeStatus === 'loading' ? translate('Loading barcode information…') : state.barcodeStatus === 'error' ? translate('Barcode information lookup failed; retrying…') : state.barcodeStatus === 'empty' ? translate('No barcode information available.') : translate('Start a scan to read barcode information.') }}
+            <div v-if="activeInventory.barcodeStatus !== 'loaded'" class="gate-barcode-empty-state" :class="{ error: activeInventory.barcodeStatus === 'error' }" role="status" aria-live="polite">
+              {{ activeInventory.barcodeStatus === 'loading' ? translate('Loading barcode information…') : activeInventory.barcodeStatus === 'error' ? translate('Barcode information lookup failed; retrying…') : activeInventory.barcodeStatus === 'empty' ? translate('No barcode information available.') : translate('Start a scan to read barcode information.') }}
             </div>
           </div>
           <div class="panel-note gate-mode-note"><span class="note-icon" aria-hidden="true">i</span> {{ translate('Barcode details are retrieved from Oracle using RFID codes from the scanned tags.') }}</div>
