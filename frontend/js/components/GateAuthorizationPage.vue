@@ -294,7 +294,7 @@ defineExpose({ prepareReaderDisconnect });
           </div>
           <div class="gate-scan-actions">
             <span class="gate-count">Count: {{ activeInventory.tags.length }}</span>
-            <button class="button button-quiet gate-download-button" type="button" :disabled="!activeInventory.tags.length && !activeInventory.barcodeRows.length" @click="downloadInventory">{{ translate('Download') }}</button>
+            <button class="button button-quiet gate-download-button" type="button" :disabled="!activeInventory.tags.length && !activeInventory.barcodeRows.length" @click="downloadInventory">{{ translate('Export data') }}</button>
             <button class="button button-quiet" type="button" :disabled="!activeInventory.tags.length && !activeInventory.barcodeRows.length" @click="clearInventoryTable">{{ translate('Clear table') }}</button>
             <button class="button button-primary" type="button" :disabled="!props.connectionId || props.readerSessionBusy || (state.busy && !state.running)" @click="state.running ? stopReading() : startReading()">{{ translate(state.running ? 'Stop' : 'Start') }}</button>
           </div>
