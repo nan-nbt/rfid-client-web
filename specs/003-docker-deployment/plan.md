@@ -16,5 +16,5 @@
 
 ## Delivery and validation
 
-- `docs/deploy-docker.md` and `docs/deploy-docker.pdf` describe the initial build, runtime environment, 4-certificate TWCA CA mount, Nginx proxy, Keycloak redirect settings, future update/redeploy workflow, rollback, and troubleshooting.
+- `docs/deployment/deploy-docker.md` describes the initial build, runtime environment, 4-certificate TWCA CA mount, Nginx proxy, Keycloak redirect settings, future update/redeploy workflow, rollback, and troubleshooting.
 - The deployment is verified on Ubuntu 22.04 behind host Nginx at `https://pccwmspciap-lab.pouchen.com/rfid-client-web/`, with container-to-Keycloak/RFID API TLS checks, sign-in, logout, and re-login confirmed.
