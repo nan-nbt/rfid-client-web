@@ -6,9 +6,10 @@ This guide covers deploying and updating the RFID Client Web on an Ubuntu Linux 
 
 - **Multi-stage Docker build (`Dockerfile`):**
   - Build stage (`repo.pouchen.com/docker-pcc-group/library/node:24.15.0-alpine`): runs `npm ci` using a BuildKit secret mount for `.npmrc`, then runs `npm run build` with `VITE_BASE_PATH=${APP_BASE_PATH:-/}` to produce `frontend/dist/`.
-  - Runtime stage (`repo.pouchen.com/docker-pcc-group/library/node:24.15.0-alpine`): copies `backend/`, `package.json`, and `frontend/dist/` only. Runs `node backend/server.mjs` as the non-root `node` user (`read_only: true`, temporary `/tmp` tmpfs, `cap_drop: ALL`, `no-new-privileges:true`).
+  - Runtime stage (`repo.pouchen.com/docker-pcc-group/library/node:24.15.0-alpine`): installs OpenJDK 17, copies `backend/`, `package.json`, and `frontend/dist/` only, and runs `node backend/server.mjs` as the non-root `node` user (`read_only: true`, temporary `/tmp` tmpfs, `cap_drop: ALL`, `no-new-privileges:true`). The server compiles the small JDBC bridge into its private process-specific `/tmp` directory at startup.
 - **Secrets and certificates stay outside the image:**
   - `.env` is injected at runtime by Docker Compose (`env_file: .env`) and is excluded from the image build context by `.dockerignore`.
+  - The Oracle JDBC JAR is configured by the host-side `DB_JDBC_DRIVER_JAR` path and mounted read-only at `/app/drivers/ojdbc.jar`; `.dockerignore` excludes all JARs from the image build context. Never copy the JAR or Oracle credentials into the image.
   - `.npmrc` is passed only during `npm ci` via `--mount=type=secret,id=npmrc` and is never stored in an image layer.
   - `certs/twca-ca-chain.pem` is mounted read-only into `/app/certs/twca-ca-chain.pem` and loaded via `NODE_EXTRA_CA_CERTS`. Keep TLS private keys (`server.key`) outside the container and managed only by host Nginx.
 - **Networking and reverse proxy:**
@@ -52,9 +53,12 @@ Use this workflow when developing or packaging the application from Ubuntu on WS
     - Keycloak (`iamlab.pouchen.com`)
     - RFID API (`dmsid.pouchen.com`)
     - Internal Docker/NPM mirror (`repo.pouchen.com`) during builds
+  - Oracle database listener is reachable from the container network.
+
 - **Credentials & Approvals:**
   - Read-only `.npmrc` credential for `https://repo.pouchen.com/repository/npm-pcc-group/`.
   - RFID service-account credentials (`IAM_CLIENT_ID`, `IAM_CLIENT_SECRET`) for `.env`.
+  - Use a read-only Oracle account approved for the deployed environment. Keep its credentials, brand/factory scope, and the Oracle JDBC JAR path in runtime `.env`; do not reuse a local development account or example values.
   - Public Keycloak client (`rfid-client-223nrg48` in realm `pcg`) updated with `https://pccwmspciap-lab.pouchen.com/rfid-client-web/*` in **Valid Redirect URIs** and **Valid post logout redirect URIs**.
 
 ---
@@ -128,6 +132,14 @@ HOST_PORT=18080
 APP_BASE_PATH=/rfid-client-web/
 OIDC_REDIRECT_URI=https://pccwmspciap-lab.pouchen.com/rfid-client-web/
 OIDC_COOKIE_SECURE=true
+DB_JDBC_DRIVER_JAR=/opt/rfid-client-web/drivers/ojdbc.jar
+DB_HOST=... (the DEV or approved Oracle host)
+DB_PORT=1521
+DB_SERVICE_NAME=... (the configured service name; alternatively use DB_SID)
+DB_USERNAME=... (read-only database account)
+DB_PASSWORD=... (read-only database password)
+IDX_BRAND_NO=... (the authorized brand scope)
+IDX_FACT_NO=... (the authorized factory scope)
 ```
 
 Keep `HOST_PORT` set to an unused loopback port (on VMs where `8080` is occupied, `18080` is used).
@@ -139,6 +151,9 @@ Place the authorized read-only `.npmrc` for `https://repo.pouchen.com/repository
 ```sh
 chmod 600 /opt/rfid-client-web/.npmrc
 ```
+
+- `DB_JDBC_DRIVER_JAR` is a host path (e.g. `/opt/rfid-client-web/drivers/ojdbc.jar`) that Compose mounts read-only in the container; keep the licensed driver JAR outside the repository and the container image. Use the Oracle `ojdbc8.jar` or `ojdbc11.jar` release compatible with your target Java and database. `DB_SERVICE_NAME` is preferred; `DB_SID` is also accepted.
+- Keep Java's default TLS and certificate verification if the Oracle listener uses TCPS; do not disable certificate verification to fix connectivity.
 
 #### 3) Outbound TWCA CA chain (`certs/twca-ca-chain.pem`)
 
@@ -157,7 +172,11 @@ grep -c 'BEGIN CERTIFICATE' /opt/rfid-client-web/certs/twca-ca-chain.pem
 openssl crl2pkcs7 -nocrl -certfile /opt/rfid-client-web/certs/twca-ca-chain.pem | openssl pkcs7 -print_certs -noout
 ```
 
-### 3.4 Build, start, and configure Nginx
+- The Oracle database user must be explicitly approved for use in the deployed environment and limited to read-only access on barcode data; use real `DB_*`, `DB_USERNAME`, `DB_PASSWORD`, `IDX_BRAND_NO`, and `IDX_FACT_NO` settings supplied by the deployment owner. Do not reuse a local development account or values in the example configuration.
+- `DB_JDBC_DRIVER_JAR` is a host path (e.g. `/opt/rfid-client-web/drivers/ojdbc.jar`) that Compose mounts read-only in the container; keep the licensed driver JAR outside the repository and the container image. Use the Oracle `ojdbc8.jar` or `ojdbc11.jar` release compatible with your target Java and database. `DB_SERVICE_NAME` is preferred; `DB_SID` is also accepted.
+- Keep Java's default TLS and certificate verification if the Oracle listener uses TCPS; do not disable certificate verification to fix connectivity.
+
+## 3.4 Build, start, and configure Nginx
 
 Build and start the container:
 

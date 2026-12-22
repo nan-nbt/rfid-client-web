@@ -2,11 +2,12 @@ import { createServer } from 'node:http';
 import { errorPayload, jsonResponse } from './http-helpers.mjs';
 
 export class AppServer {
-  constructor(config, apiController, staticController, authController) {
+  constructor(config, apiController, staticController, authController, barcodeController) {
     this.config = config;
     this.apiController = apiController;
     this.staticController = staticController;
     this.authController = authController;
+    this.barcodeController = barcodeController;
     this.server = createServer((req, res) => this.handle(req, res));
   }
 
@@ -23,12 +24,13 @@ export class AppServer {
       }
 
       const apiMatch = routeUrl.pathname.match(/^\/api\/uhf\/([a-z]+)$/);
+      const barcodeInformation = routeUrl.pathname === '/api/barcode-information';
       if (await this.authController.handleRoute(req, res, routeUrl)) return;
       if (req.method === 'GET' && routeUrl.pathname === '/' && ['code', 'state', 'error'].some((key) => routeUrl.searchParams.has(key))) {
         return await this.authController.handleCallback(req, res, routeUrl);
       }
       if (!this.authController.getUser(req)) {
-        if (apiMatch) return jsonResponse(res, 401, errorPayload(401, 'Unauthorized', 'Sign-in is required.'));
+        if (apiMatch || barcodeInformation) return jsonResponse(res, 401, errorPayload(401, 'Unauthorized', 'Sign-in is required.'));
         if (req.method === 'GET' || req.method === 'HEAD') {
           res.writeHead(302, { Location: `${this.config.basePath}auth/login`, 'Cache-Control': 'no-store' });
           return res.end();
@@ -36,6 +38,7 @@ export class AppServer {
         return jsonResponse(res, 401, errorPayload(401, 'Unauthorized', 'Sign-in is required.'));
       }
       if (apiMatch) return await this.apiController.handle(req, res, apiMatch[1], routeUrl);
+      if (barcodeInformation) return await this.barcodeController.handle(req, res, routeUrl);
       await this.staticController.handle(req, res, routeUrl.pathname);
     } catch (error) {
       console.error(`Request handling failed: ${error.message}`);

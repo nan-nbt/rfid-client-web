@@ -363,8 +363,11 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .barcode-information { margin-top: 16px; }
 .barcode-information h2 { margin: 0 0 8px; color: var(--ink); font-size: 13px; }
 .gate-barcode-table-wrap { position: relative; min-height: 74px; }
-.gate-barcode-table-wrap th { width: 100%; }
-.gate-barcode-empty-state { position: absolute; inset: 32px 0 0; display: grid; place-items: center; padding: 12px; color: #98a3ae; font-size: 11px; text-align: center; }
+.gate-barcode-table-wrap.has-rows { max-height: 38vh; }
+.gate-barcode-table-wrap th, .gate-barcode-table-wrap td { min-width: 92px; }
+.gate-barcode-table-wrap th:first-child, .gate-barcode-table-wrap td:first-child { min-width: 130px; }
+.gate-barcode-empty-state { position: absolute; inset: 32px 0 0; display: grid; min-height: 40px; place-items: center; padding: 12px; background: var(--card); color: #98a3ae; font-size: 11px; text-align: center; }
+.gate-barcode-empty-state.error { color: var(--red); }
 .gate-empty-state { position: absolute; inset: 32px 0 0; display: grid; place-items: center; padding: 12px; color: #98a3ae; font-size: 11px; text-align: center; }
 .gate-mode-note { margin: 10px 1px 0; color: var(--muted); font-size: 10px; line-height: 1.5; }
 .workspace-header { display: flex; min-height: var(--card-title-min-height); align-items: stretch; gap: 12px; padding: 0 13px; border-bottom: 1px solid var(--line); }

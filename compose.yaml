@@ -12,10 +12,12 @@ services:
       - .env
     environment:
       HOST: 0.0.0.0
+      DB_JDBC_DRIVER_JAR: /app/drivers/ojdbc.jar
     ports:
       - "127.0.0.1:${HOST_PORT:-8080}:8080"
     volumes:
       - ./certs/twca-ca-chain.pem:/app/certs/twca-ca-chain.pem:ro
+      - ${DB_JDBC_DRIVER_JAR:?Set DB_JDBC_DRIVER_JAR to the host path of the Oracle JDBC driver JAR}:/app/drivers/ojdbc.jar:ro
     init: true
     read_only: true
     tmpfs:

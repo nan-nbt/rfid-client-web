@@ -66,6 +66,7 @@ The RFID `connect` operation uses a fresh HTTP/TLS socket. It is not automatical
 | `{APP_BASE_PATH}auth/me` | `GET` | App session | Returns the current user and profile claims. |
 | `{APP_BASE_PATH}auth/logout` | `POST` | App session and same-origin check | Deletes local session and ends Keycloak SSO. |
 | `{APP_BASE_PATH}api/uhf/{operation}` | Operation-specific | App session and same-origin check | Proxies an allowlisted operation to the RFID API. |
+| `{APP_BASE_PATH}api/barcode-information?rfidCode=…` | `GET` | App session and same-origin check | Looks up scanned 20-character RFID codes in the server-side, read-only Oracle connection, restricted to configured brand and factory. |
 
 Supported RFID operations and parameter contracts are specified in [`rfidapi.md`](../../docs/rfidapi.md). The backend validates the HTTP method per operation and forwards query parameters; these API methods do not use JSON request bodies.
 
@@ -74,7 +75,7 @@ Supported RFID operations and parameter contracts are specified in [`rfidapi.md`
 - **Reader session:** a gear Configuration toggle at the bottom of the main frame sits beside the global connection status and opens a smoothly animated, layered panel. The panel presents the reader connection controls in a READER SESSION card and RF power and antenna controls in a separate READER TUNNING card below it. The current RF power and enabled antenna selection load when connected; power can be adjusted from 0–30 and antennas 1–16 can be selected, with optional persistence for both settings. The connection card accepts a reader IP and port, uses one Connect/Disconnect button according to connection state, displays the returned connection ID, and disconnects. The same connection ID is shared by both reader workflows.
 - The active session ID appears in the Reader Session panel.
 - **Automatic initialization:** repeatedly reads inventory; validates TID/EPC byte strings; skips invalid, already-zero, duplicate, and previously processed TID+EPC pairs within the current run; selects each eligible tag by TID; writes the 24-zero EPC; and clears the TID mask after each batch. A new Start clears the run's processed-pair cache so tags changed by another workflow can be initialized again. The caption starts at `Scan 0 · --:--:--`; Reset clears the initialized count, latest inventory total, and scan number, and restores that caption without starting or stopping the process. The count advances only after a successful write. A mask-clear failure stops automatic mode.
-- **Gate Authorization Tag:** uses the shared header reader session and provides four authorization switches and Read Only/Written inventory modes. It displays 20-hex RFID Code values and the final four EPC characters, supports clearing the inventory table, and includes the shared Activity Log card with its clear function. Written mode maps switch values bottom-to-top as All Prohibited, Entrance Gate, Development Center, and Sample Room, processes inventory by TID+EPC, skips tags already carrying the selected suffix, and uses a TID mask to target each remaining tag before writing. It preserves the first 20 EPC characters and clears the TID selector after each write. A write error stops automatic scanning to avoid replaying a possibly completed write. Inventory scanning continues across page navigation and stops when the page is closed or the reader disconnects. See [`specs/004-gate-authorization-tag/spec.md`](../004-gate-authorization-tag/spec.md).
+- **Gate Authorization Tag:** uses the shared header reader session and provides four authorization switches and Read Only/Written inventory modes. It displays 20-hex RFID Code values and the final four EPC characters, supports clearing the inventory table, and includes the shared Activity Log card with its clear function. Read Only and Written scan results also query server-side Oracle `DEV_BARNO` data by RFID Code for Barcode Information, restricted to configured `IDX_BRAND_NO` and `IDX_FACT_NO`; Oracle credentials and barcode rows stay on the server until returned to the authenticated browser. The table shows Barcode, Production Date, Spec, Spec Version, Article, Size, L/R, Scan Time, In/Out, Stock, Position, In/Out Date, RFID Code, and DEM with loading, error, and empty states. Written mode maps switch values bottom-to-top as All Prohibited, Entrance Gate, Development Center, and Sample Room, processes inventory by TID+EPC, skips tags already carrying the selected suffix, and uses a TID mask to target each remaining tag before writing. It preserves the first 20 EPC characters and clears the TID selector after each write. A write error stops automatic scanning to avoid replaying a possibly completed write. Inventory scanning continues across page navigation and stops when the page is closed or the reader disconnects. See [`specs/004-gate-authorization-tag/spec.md`](../004-gate-authorization-tag/spec.md).
 - **Manual tools:** inventory read, one-EPC write, set mask, clear mask, and a Clear table control for the displayed inventory rows. Clearing the table does not stop an active inventory scan; later scan results can repopulate it. Memory-bank offsets and input constraints follow the RFID API guide.
 - **Activity logs:** Reader Session, Mass Batch Initialize Tag, and Gate Authorization Tag each have a separate log of recent API calls and browser-side results in reverse chronological order, up to 150 entries. Clearing one log does not change the others.
 - **Navigation:** sidebar sections can be independently collapsed or expanded from their headings; both sections start expanded. Menu pages can be opened as tabs and closed with keyboard controls.
@@ -106,6 +107,18 @@ Copy `.env.example` to `.env`. Values already supplied by the process environmen
 | `OIDC_SESSION_TTL_SECONDS` | No | `28800` | In-memory app session lifetime, from 60 through 86400 seconds. |
 | `OIDC_COOKIE_NAME` | No | `rfid_session` | Name of the HTTP-only app session cookie. |
 | `OIDC_COOKIE_SECURE` | No | `false` | Add the cookie `Secure` attribute when set to `true`. |
+| `DB_DRIVER` | No | `oracle-jdbc-bridge` | Server-side JDBC bridge used for barcode-information lookups. |
+| `DB_JAVA_COMMAND` | No | `java` | Java runtime command used by the server-side bridge. |
+| `DB_JAVAC_COMMAND` | No | `javac` | Java compiler command used by the server-side bridge. |
+| `DB_JDBC_DRIVER_JAR` | Yes | — | Absolute path to the Oracle JDBC JAR; mounted read-only in Docker and never copied into the image. |
+| `DB_PROTOCOL` | No | `TCP` | Oracle listener protocol setting reserved for the configured connection. |
+| `DB_HOST` | Yes | — | Oracle database host. |
+| `DB_PORT` | No | `1521` | Oracle listener port. |
+| `DB_SERVICE_NAME` or `DB_SID` | Yes | — | Oracle database service name (preferred) or SID. |
+| `DB_USERNAME` | Yes | — | Oracle read-only account name. |
+| `DB_PASSWORD` | Yes | — | Oracle read-only account password. |
+| `IDX_BRAND_NO` | Yes | — | Brand used to scope RFID barcode lookups. |
+| `IDX_FACT_NO` | Yes | — | Factory used to scope RFID barcode lookups. |
 
 The config loader supports simple `KEY=value` lines and single- or double-quoted values. It does not implement shell interpolation or multiline values.
 
@@ -125,6 +138,8 @@ The config loader supports simple `KEY=value` lines and single- or double-quoted
 | `backend/services/access-token-provider.mjs` | Cached RFID service-account token acquisition. |
 | `backend/services/fresh-http-request.mjs` | HTTP request helper that disables socket reuse for one-off requests. |
 | `backend/services/rfid-api-client.mjs` | RFID operation methods and upstream response parsing. |
+| `backend/services/oracle-barcode-lookup.mjs` | Authenticated barcode endpoint and Java/JDBC process lifecycle. |
+| `backend/services/OracleBarcodeBridge.java` | Parameterized, read-only, brand/factory-scoped Oracle query and JSON bridge protocol. |
 | `vite.config.js` | Vue plugin, frontend root, and production build output. |
 | `frontend/js/App.vue` | Top-level page composition, navigation tabs, reader session state, and API client wiring. |
 | `frontend/js/composables/use-api-client.js` | Browser-to-backend requests and bounded activity state; App creates separate instances for Reader Session and each feature page. |
@@ -141,6 +156,7 @@ The config loader supports simple `KEY=value` lines and single- or double-quoted
 ## Operational limitations
 
 - The local Node server defaults to loopback. In Docker deployment, the existing HTTPS reverse proxy routes the selected base path to the container through a loopback-only published port and preserves the public host header.
+- The server-side Oracle JDBC connection uses a configured read-only database account, enforces brand/factory scoping, and returns no more than 2,000 rows per lookup. Docker deployment requires Java plus a read-only mount for the Oracle JDBC driver JAR, which is not bundled in the application image.
 - App sessions and reader API sessions are in memory. A backend restart clears them; reader disconnect cleanup after abrupt process termination is not guaranteed by this client.
 - The server-side reader API currently has a single application identity. The upstream API also limits active sessions by reader/client address; do not assume concurrent browser sessions can independently use the same reader.
 - `npm run build` creates the frontend bundle in `frontend/dist/`; production startup requires this build output.

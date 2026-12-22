@@ -10,5 +10,6 @@ certs
 **/*.crt
 **/*.key
 **/*.pem
+**/*.jar
 specs
 docs

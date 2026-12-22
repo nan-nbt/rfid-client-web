@@ -37,7 +37,22 @@ export class AppConfig {
       oidcScopes: process.env.OIDC_SCOPES || 'openid profile email',
       oidcSessionTtlSeconds: Number(process.env.OIDC_SESSION_TTL_SECONDS || 28800),
       oidcCookieName: process.env.OIDC_COOKIE_NAME || 'rfid_session',
-      oidcCookieSecure: process.env.OIDC_COOKIE_SECURE === 'true'
+      oidcCookieSecure: process.env.OIDC_COOKIE_SECURE === 'true',
+      dbDriver: process.env.DB_DRIVER || 'oracle-jdbc-bridge',
+      dbJavaCommand: process.env.DB_JAVA_COMMAND || 'java',
+      dbJavacCommand: process.env.DB_JAVAC_COMMAND || 'javac',
+      dbJdbcDriverJar: process.env.DB_JDBC_DRIVER_JAR,
+      dbProtocol: process.env.DB_PROTOCOL || 'TCP',
+      dbHost: process.env.DB_HOST,
+      dbPort: process.env.DB_PORT || '1521',
+      dbSid: process.env.DB_SID,
+      dbServiceName: process.env.DB_SERVICE_NAME,
+      dbUsername: process.env.DB_USERNAME,
+      dbPassword: process.env.DB_PASSWORD,
+      barcodeBrandNo: process.env.IDX_BRAND_NO,
+      barcodeFactNo: process.env.IDX_FACT_NO,
+      oracleBarcodeBridgeSource: resolve(projectRoot, 'backend', 'services', 'OracleBarcodeBridge.java'),
+      oracleBarcodeCompileDirectory: null
     });
     config.validate();
     config.apiBase = config.apiBase.replace(/\/$/, '');
@@ -71,6 +86,17 @@ export class AppConfig {
     if (!Number.isInteger(this.oidcSessionTtlSeconds) || this.oidcSessionTtlSeconds < 60 || this.oidcSessionTtlSeconds > 86400) {
       throw new Error('OIDC_SESSION_TTL_SECONDS must be from 60 to 86400.');
     }
-    if (!/^[A-Za-z0-9_-]+$/.test(this.oidcCookieName)) throw new Error('OIDC_COOKIE_NAME contains unsupported characters.');
+    if (this.dbDriver !== 'oracle-jdbc-bridge') throw new Error('DB_DRIVER must be oracle-jdbc-bridge.');
+    if (!/^[A-Za-z0-9_.-]+$/.test(this.dbProtocol)) throw new Error('DB_PROTOCOL contains unsupported characters.');
+    if (!/^[A-Za-z0-9_.-]+$/.test(this.dbHost) || !/^\d+$/.test(this.dbPort)) {
+      throw new Error('DB_HOST or DB_PORT is missing or invalid.');
+    }
+    const databaseIdentifier = this.dbServiceName || this.dbSid;
+    if (!databaseIdentifier || !/^[A-Za-z0-9_$#.-]+$/.test(databaseIdentifier)) {
+      throw new Error('DB_SERVICE_NAME or DB_SID is missing or invalid.');
+    }
+    if (!this.dbJavaCommand || !this.dbJavacCommand || !this.dbJdbcDriverJar || !this.dbUsername || !this.dbPassword || !this.barcodeBrandNo || !this.barcodeFactNo) {
+      throw new Error('Missing Oracle barcode lookup configuration: DB_JAVA_COMMAND, DB_JAVAC_COMMAND, DB_JDBC_DRIVER_JAR, DB_USERNAME, DB_PASSWORD, IDX_BRAND_NO, or IDX_FACT_NO.');
+    }
   }
 }

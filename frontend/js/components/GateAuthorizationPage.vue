@@ -21,6 +21,23 @@ const gates = [
   { id: 'sample', label: 'Sample Room' }
 ];
 
+const barcodeColumns = [
+  { key: 'barcode', label: 'Barcode' },
+  { key: 'productionDate', label: 'Production Date' },
+  { key: 'spec', label: 'Spec' },
+  { key: 'specVersion', label: 'Spec Version' },
+  { key: 'article', label: 'Article' },
+  { key: 'size', label: 'Size' },
+  { key: 'lr', label: 'L/R' },
+  { key: 'scanTime', label: 'Scan Time' },
+  { key: 'inOut', label: 'In/Out' },
+  { key: 'stock', label: 'Stock' },
+  { key: 'position', label: 'Position' },
+  { key: 'inOutDate', label: 'In/Out Date' },
+  { key: 'rfidCode', label: 'RFID Code' },
+  { key: 'dem', label: 'DEM' }
+];
+
 const state = reactive({
   busy: false,
   running: false,
@@ -29,12 +46,19 @@ const state = reactive({
   gates: { prohibited: false, entrance: false, development: false, sample: false },
   tags: [],
   hasScanned: false,
+  barcodeRows: [],
+  barcodeStatus: 'idle',
+  barcodeRetryTimer: null,
   writtenSuffixByTag: new Map(),
   unselectableTagKeys: new Set()
 });
 
 const authorization = computed(() => gates.map((gate) => state.gates[gate.id] ? '1' : '0').join(''));
 const displayedTags = computed(() => state.tags.map((tag) => tagParts(tag)).filter(Boolean));
+const scannedRfidCodes = computed(() => [...new Set(displayedTags.value.map((tag) => tag.code))].sort());
+const scannedRfidCodeSignature = computed(() => scannedRfidCodes.value.join(','));
+const displayedBarcodeRows = computed(() => state.barcodeRows);
+let barcodeRequestRevision = 0;
 let activeScan = null;
 
 watch(() => state.busy, (busy) => emit('reader-busy', busy), { immediate: true });
@@ -47,6 +71,38 @@ function tagParts(tag) {
   const tid = typeof tag?.tid === 'string' ? tag.tid.replace(/\s/g, '').toUpperCase() : '';
   return { tid, epc, code: epc.slice(0, 20), authorization: epc.slice(-4), identity: `${tid}:${epc.slice(0, 20)}` };
 }
+
+async function loadBarcodeInformation(codes) {
+  const revision = ++barcodeRequestRevision;
+  if (!codes.length) {
+    state.barcodeRows = [];
+    state.barcodeStatus = state.hasScanned ? 'empty' : 'idle';
+    return;
+  }
+
+  state.barcodeRows = [];
+  state.barcodeStatus = 'loading';
+  try {
+    const result = await props.request('GET', 'barcode-information', { rfidCode: codes });
+    if (revision !== barcodeRequestRevision) return;
+    state.barcodeRows = Array.isArray(result.data) ? result.data : [];
+    state.barcodeStatus = state.barcodeRows.length ? 'loaded' : 'empty';
+  } catch (error) {
+    if (revision !== barcodeRequestRevision) return;
+    state.barcodeRows = [];
+    state.barcodeStatus = 'error';
+    state.barcodeRetryTimer = setTimeout(() => {
+      if (revision === barcodeRequestRevision) void loadBarcodeInformation(codes);
+    }, 5000);
+    props.log('CLIENT', `Barcode information lookup failed: ${error.message}`, '', false);
+  }
+}
+
+watch([scannedRfidCodeSignature, () => state.hasScanned], ([signature, hasScanned]) => {
+  if (state.barcodeRetryTimer) clearTimeout(state.barcodeRetryTimer);
+  state.barcodeRetryTimer = null;
+  if (hasScanned) void loadBarcodeInformation(signature ? signature.split(',') : []);
+});
 
 function stopReading() {
   state.running = false;
@@ -153,11 +209,20 @@ function startReading() {
 }
 
 function clearInventoryTable() {
+  barcodeRequestRevision++;
+  if (state.barcodeRetryTimer) clearTimeout(state.barcodeRetryTimer);
+  state.barcodeRetryTimer = null;
   state.tags = [];
   state.hasScanned = false;
+  state.barcodeRows = [];
+  state.barcodeStatus = 'idle';
 }
 
-onBeforeUnmount(stopReading);
+onBeforeUnmount(() => {
+  barcodeRequestRevision++;
+  stopReading();
+  if (state.barcodeRetryTimer) clearTimeout(state.barcodeRetryTimer);
+});
 defineExpose({ prepareReaderDisconnect });
 </script>
 
@@ -215,12 +280,19 @@ defineExpose({ prepareReaderDisconnect });
         </div>
         <section class="barcode-information" aria-labelledby="barcodeInformationHeading">
           <h2 id="barcodeInformationHeading">{{ translate('Barcode Information') }}</h2>
-          <div class="table-wrap gate-barcode-table-wrap">
+          <span v-for="column in barcodeColumns" :key="column.key" class="sr-only">{{ translate(column.label) }}</span>
+          <div class="table-wrap gate-barcode-table-wrap" :class="{ 'has-rows': displayedBarcodeRows.length }" :aria-busy="state.barcodeStatus === 'loading'" :aria-label="translate('Barcode Information')">
             <table>
-              <thead><tr><th>{{ translate('Barcode') }}</th></tr></thead>
-              <tbody></tbody>
+              <thead><tr><th v-for="column in barcodeColumns" :key="column.key">{{ translate(column.label) }}</th></tr></thead>
+              <tbody>
+                <tr v-for="(row, index) in displayedBarcodeRows" :key="`${row.barcode}:${row.rfidCode}:${index}`">
+                  <td v-for="column in barcodeColumns" :key="column.key">{{ row[column.key] ?? '—' }}</td>
+                </tr>
+              </tbody>
             </table>
-            <div class="gate-barcode-empty-state">{{ translate('No barcode information available.') }}</div>
+            <div v-if="state.barcodeStatus !== 'loaded'" class="gate-barcode-empty-state" :class="{ error: state.barcodeStatus === 'error' }" role="status" aria-live="polite">
+              {{ state.barcodeStatus === 'loading' ? translate('Loading barcode information…') : state.barcodeStatus === 'error' ? translate('Barcode information lookup failed; retrying…') : state.barcodeStatus === 'empty' ? translate('No barcode information available.') : translate('Start a scan to read barcode information.') }}
+            </div>
           </div>
         </section>
         <div class="panel-note gate-mode-note"><span class="note-icon" aria-hidden="true">i</span> {{ translate(state.mode === 'read-only' ? 'Read Only displays inventory and never writes EPC data.' : 'Written mode writes the current four-bit value when a scanned tag does not already have it.') }}</div>
