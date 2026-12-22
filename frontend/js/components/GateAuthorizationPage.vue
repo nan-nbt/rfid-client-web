@@ -283,7 +283,7 @@ defineExpose({ prepareReaderDisconnect });
         <section class="barcode-information" aria-labelledby="barcodeInformationHeading">
           <div class="barcode-information-heading">
             <div class="barcode-information-title">
-              <h2 id="barcodeInformationHeading">{{ translate('Barcode Information') }}</h2>
+              <h2 id="barcodeInformationHeading">{{ translate('Barcode information') }}</h2>
               <p class="gate-card-description">{{ translate('Matches scanned RFID codes to barcode records from Oracle.') }}</p>
             </div>
             <div class="gate-barcode-count" role="status" aria-live="polite">{{ translate('Record:') }} {{ displayedBarcodeRows.length }}</div>
