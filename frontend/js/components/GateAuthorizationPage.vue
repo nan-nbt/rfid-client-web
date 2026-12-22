@@ -24,8 +24,9 @@ const gates = [
 const barcodeColumns = [
   { key: 'barcode', label: 'Barcode' },
   { key: 'productionDate', label: 'Production Date' },
-  { key: 'spec', label: 'Spec' },
-  { key: 'specVersion', label: 'Spec Version' },
+  { key: 'spec', label: 'Spec. No.' },
+  { key: 'specVersion', label: 'Spec. Ver.' },
+
   { key: 'article', label: 'Article' },
   { key: 'size', label: 'Size' },
   { key: 'lr', label: 'L/R' },
