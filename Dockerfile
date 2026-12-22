@@ -13,9 +13,11 @@ RUN npm run build
 
 FROM repo.pouchen.com/docker-pcc-group/library/node:24.15.0-alpine AS runtime
 
-RUN apk add --no-cache openjdk21-jdk
+COPY --from=repo.pouchen.com/docker-proxy-group/azul/zulu-openjdk-alpine:21.0.13.1-jdk /usr/lib/jvm/zulu21-ca /usr/lib/jvm/zulu21-ca
 
-ENV NODE_ENV=production \
+ENV JAVA_HOME=/usr/lib/jvm/zulu21-ca \
+    PATH="/usr/lib/jvm/zulu21-ca/bin:${PATH}" \
+    NODE_ENV=production \
     HOST=0.0.0.0 \
     PORT=8080 \
     NODE_EXTRA_CA_CERTS=/app/certs/twca-ca-chain.pem
