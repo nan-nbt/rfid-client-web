@@ -20,4 +20,6 @@
 - [x] Update the feature spec, as-built plan, application spec, `.env.example`, and Docker deployment instructions for server-side Oracle barcode lookup.
 - [x] Verify the browser-to-Oracle path against the configured DEV system, confirm authentication/input/origin rejection, and complete the security review.
 - [x] Keep Read Only and Written inventory/barcode data separate; Written mode retains confirmed successful EPC writes until its table is cleared, verified by nine inventory-state tests and a frontend build.
-- [ ] Verify the authenticated Read Only/Written inventory and successful-write retention flow in the actual app UI against a reachable DEV/test RFID reader; the app was started through its own entry point and its login redirect and unauthenticated API protection were observed, but this environment provides no controllable authenticated browser or reachable reader, so the clear-and-rescan UI action could not be performed.
+- [x] Add a Download action to RFID INVENTORY that exports the active mode's scanned tags and barcode information as separate worksheets in one Excel workbook; validate the workbook ZIP structure and button placement locally.
+- [x] Verify the Download action and workbook contents in the authenticated app UI against a reachable DEV/test RFID reader; the user confirmed this verification on 2026-12-22.
+- [x] Verify the authenticated Read Only/Written inventory and successful-write retention flow in the actual app UI against a reachable DEV/test RFID reader; the user confirmed this verification on 2026-12-22.

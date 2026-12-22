@@ -2,6 +2,7 @@
 import { translate } from '../composables/use-language.js';
 import { computed, onBeforeUnmount, reactive, watch } from 'vue';
 import ActivityLog from './ActivityLog.vue';
+import { createInventoryWorkbook } from '../features/inventory-workbook.js';
 import { barcodeCodesForMode, clearModeInventory, createModeInventory, markBarcodeLookupStarted, recordReadOnlyInventory, recordSuccessfulWrite, shouldLookupBarcodes } from '../features/gate-inventory-state.js';
 
 const props = defineProps({
@@ -216,6 +217,27 @@ function startReading() {
   runScan();
 }
 
+function downloadInventory() {
+  const workbook = createInventoryWorkbook([
+    {
+      name: 'Scanned tags',
+      headers: [translate('TID'), translate('RFID Code (20-hex)'), translate('Authorization (EPC last 4)')],
+      rows: displayedTags.value.map((tag) => [tag.tid || '—', tag.code, tag.authorization])
+    },
+    {
+      name: 'Barcode information',
+      headers: barcodeColumns.map((column) => translate(column.label)),
+      rows: displayedBarcodeRows.value.map((row) => barcodeColumns.map((column) => row[column.key] ?? ''))
+    }
+  ]);
+  const url = URL.createObjectURL(new Blob([workbook], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = `rfid-inventory-${new Date().toISOString().replace(/[:.]/g, '-')}.xlsx`;
+  link.click();
+  URL.revokeObjectURL(url);
+}
+
 function clearInventoryTable() {
   const modeKey = activeModeKey();
   barcodeRequestRevision[modeKey]++;
@@ -272,6 +294,7 @@ defineExpose({ prepareReaderDisconnect });
           </div>
           <div class="gate-scan-actions">
             <span class="gate-count">Count: {{ activeInventory.tags.length }}</span>
+            <button class="button button-quiet gate-download-button" type="button" :disabled="!activeInventory.tags.length && !activeInventory.barcodeRows.length" @click="downloadInventory">{{ translate('Download') }}</button>
             <button class="button button-quiet" type="button" :disabled="!activeInventory.tags.length && !activeInventory.barcodeRows.length" @click="clearInventoryTable">{{ translate('Clear table') }}</button>
             <button class="button button-primary" type="button" :disabled="!props.connectionId || props.readerSessionBusy || (state.busy && !state.running)" @click="state.running ? stopReading() : startReading()">{{ translate(state.running ? 'Stop' : 'Start') }}</button>
           </div>

@@ -358,6 +358,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .gate-scan-actions { display: flex; align-items: center; gap: 10px; }
 .gate-scan-actions .button { min-height: 32px; padding: 0 10px; }
 .gate-count { color: var(--muted); font-size: 10px; white-space: nowrap; }
+.gate-download-button { flex: none; }
 .gate-table-wrap { position: relative; min-height: 360px; max-height: 58vh; }
 .gate-table-wrap th, .gate-table-wrap td { width: 33.333%; }
 .barcode-information { margin-top: 16px; }
