@@ -280,11 +280,17 @@ defineExpose({ prepareReaderDisconnect });
         </div>
         <div class="panel-note gate-mode-note"><span class="note-icon" aria-hidden="true">i</span> {{ translate(state.mode === 'read-only' ? 'Read Only displays inventory and never writes EPC data.' : 'Written mode writes the current four-bit value when a scanned tag does not already have it.') }}</div>
         <section class="barcode-information" aria-labelledby="barcodeInformationHeading">
-          <h2 id="barcodeInformationHeading">{{ translate('Barcode Information') }}</h2>
+          <div class="barcode-information-heading">
+            <div class="barcode-information-title">
+              <h2 id="barcodeInformationHeading">{{ translate('Barcode Information') }}</h2>
+              <p class="gate-card-description">{{ translate('Matches scanned RFID codes to barcode records from Oracle.') }}</p>
+            </div>
+            <div class="gate-barcode-count" role="status" aria-live="polite">{{ translate('Barcode records:') }} {{ displayedBarcodeRows.length }}</div>
+          </div>
           <span v-for="column in barcodeColumns" :key="column.key" class="sr-only">{{ translate(column.label) }}</span>
           <div class="table-wrap gate-barcode-table-wrap" :class="{ 'has-rows': displayedBarcodeRows.length }" :aria-busy="state.barcodeStatus === 'loading'" :aria-label="translate('Barcode Information')">
             <table>
-              <thead><tr><th v-for="column in barcodeColumns" :key="column.key">{{ translate(column.label) }}</th></tr></thead>
+              <thead><tr><th v-for="column in barcodeColumns" :key="column.key" class="barcode-column">{{ translate(column.label) }}</th></tr></thead>
               <tbody>
                 <tr v-for="(row, index) in displayedBarcodeRows" :key="`${row.barcode}:${row.rfidCode}:${index}`">
                   <td v-for="column in barcodeColumns" :key="column.key">{{ row[column.key] ?? '—' }}</td>
