@@ -305,7 +305,7 @@ defineExpose({ stopAutomatic, prepareReaderDisconnect });
           <p>{{ translate('Read inventory, write an EPC directly, or use a tag mask to target matching tags.') }}</p>
         </div>
         <div class="manual-actions">
-          <label class="field epc-field"><span>{{ translate('New EPC · 24 hex characters') }}</span><input v-model="state.newEpc" type="text" maxlength="26" placeholder="0092000000000000AAC50000" :disabled="!canInteractManually" /></label>
+          <label class="field epc-field"><div class="epc-label-row"><span>{{ translate('New EPC · 24 hex characters') }}</span><small class="epc-count" aria-live="polite">{{ state.newEpc.length }}/24</small></div><input v-model="state.newEpc" type="text" maxlength="24" placeholder="0092000000000000AAC50000" :disabled="!canInteractManually" /></label>
           <button class="button button-primary" type="button" :disabled="!canInteractManually" @click="writeEpc">{{ translate('Write EPC') }}</button>
         </div>
         <div class="mask-card">

@@ -267,7 +267,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .session-id { color: #758393; font: 10px var(--mono); text-align: right; }
 .connection-grid { display: grid; grid-template-columns: minmax(220px, 1fr) 120px auto; align-items: end; gap: 10px; }
 .field { display: flex; min-width: 0; flex-direction: column; gap: 5px; }
-.field > span { color: #526170; font-size: 10px; font-weight: 600; }
+.field > span, .epc-label-row > span { color: #526170; font-size: 10px; font-weight: 600; }
 .field input, .field select { width: 100%; min-width: 0; height: 36px; padding: 0 10px; border: 1px solid var(--line-strong); border-radius: 7px; outline: none; background: #fff; color: var(--ink); font-size: 11px; }
 .field input:focus, .field select:focus { border-color: #87a6ef; box-shadow: 0 0 0 3px #2463eb15; }
 .field input::placeholder { color: #a5afba; }
@@ -407,6 +407,8 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .manual-heading h2 { margin: 0; color: var(--ink); font-size: 14px; }
 .manual-heading p { margin: 4px 0 0; color: var(--muted); font-size: 10px; line-height: 1.45; }
 .epc-field { flex: 1; }
+.epc-label-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.epc-count { color: var(--muted); font-size: 10px; font-variant-numeric: tabular-nums; }
 .mask-card { margin-bottom: 12px; padding: 12px; border: 1px solid var(--line); border-radius: 9px; background: var(--surface); }
 .mask-title { display: flex; align-items: baseline; gap: 10px; margin-bottom: 10px; }
 .mask-title .eyebrow { margin: 0; white-space: nowrap; }
@@ -594,6 +596,7 @@ footer span { padding: 0 4px; color: #c1c8ce; }
 :root[data-resolved-theme="dark"] .connection-card > .section-heading { border-color: #344252; }
 :root[data-resolved-theme="dark"] .session-id { color: #aab6c4; }
 :root[data-resolved-theme="dark"] .field > span,
+:root[data-resolved-theme="dark"] .epc-label-row > span,
 :root[data-resolved-theme="dark"] .power-persist-field { color: #bdc8d4; }
 :root[data-resolved-theme="dark"] .field input,
 :root[data-resolved-theme="dark"] .field select { border-color: var(--line-strong); background: #121d28; color: var(--ink); }
