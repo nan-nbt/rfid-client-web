@@ -2,7 +2,7 @@
 import { translate } from '../composables/use-language.js';
 import { computed, onBeforeUnmount, reactive, watch } from 'vue';
 import ActivityLog from './ActivityLog.vue';
-import { barcodeCodesForMode, clearModeInventory, createModeInventory, markBarcodeLookupStarted, recordReadOnlyInventory, recordSuccessfulWrite, shouldLookupBarcodes } from './gate-inventory-state.js';
+import { barcodeCodesForMode, clearModeInventory, createModeInventory, markBarcodeLookupStarted, recordReadOnlyInventory, recordSuccessfulWrite, shouldLookupBarcodes } from '../features/gate-inventory-state.js';
 
 const props = defineProps({
   connectionId: { type: String, default: '' },
