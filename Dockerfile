@@ -13,7 +13,7 @@ RUN npm run build
 
 FROM repo.pouchen.com/docker-pcc-group/library/node:24.15.0-alpine AS runtime
 
-RUN apk add --no-cache openjdk17-jdk
+RUN apk add --no-cache openjdk21-jdk
 
 ENV NODE_ENV=production \
     HOST=0.0.0.0 \
