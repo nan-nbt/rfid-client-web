@@ -278,6 +278,7 @@ defineExpose({ prepareReaderDisconnect });
           </table>
           <div v-if="!displayedTags.length" class="gate-empty-state">{{ translate(state.hasScanned ? 'No valid 24-hex EPCs returned by this inventory scan.' : 'Start a scan to read tags.') }}</div>
         </div>
+        <div class="panel-note gate-mode-note"><span class="note-icon" aria-hidden="true">i</span> {{ translate(state.mode === 'read-only' ? 'Read Only displays inventory and never writes EPC data.' : 'Written mode writes the current four-bit value when a scanned tag does not already have it.') }}</div>
         <section class="barcode-information" aria-labelledby="barcodeInformationHeading">
           <h2 id="barcodeInformationHeading">{{ translate('Barcode Information') }}</h2>
           <span v-for="column in barcodeColumns" :key="column.key" class="sr-only">{{ translate(column.label) }}</span>
@@ -294,8 +295,8 @@ defineExpose({ prepareReaderDisconnect });
               {{ state.barcodeStatus === 'loading' ? translate('Loading barcode information…') : state.barcodeStatus === 'error' ? translate('Barcode information lookup failed; retrying…') : state.barcodeStatus === 'empty' ? translate('No barcode information available.') : translate('Start a scan to read barcode information.') }}
             </div>
           </div>
+          <div class="panel-note gate-mode-note"><span class="note-icon" aria-hidden="true">i</span> {{ translate('Barcode details are retrieved from Oracle using RFID codes from the scanned tags.') }}</div>
         </section>
-        <div class="panel-note gate-mode-note"><span class="note-icon" aria-hidden="true">i</span> {{ translate(state.mode === 'read-only' ? 'Read Only displays inventory and never writes EPC data.' : 'Written mode writes the current four-bit value when a scanned tag does not already have it.') }}</div>
       </section>
     </div>
     <ActivityLog :entries="entries" @clear="clearLog" />
