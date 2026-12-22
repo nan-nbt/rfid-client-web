@@ -307,7 +307,11 @@ defineExpose({ prepareReaderDisconnect });
               </tbody>
             </table>
             <div v-if="activeInventory.barcodeStatus !== 'loaded'" class="gate-barcode-empty-state" :class="{ error: activeInventory.barcodeStatus === 'error' }" role="status" aria-live="polite">
-              {{ activeInventory.barcodeStatus === 'loading' ? translate('Loading barcode information…') : activeInventory.barcodeStatus === 'error' ? translate('Barcode information lookup failed; retrying…') : activeInventory.barcodeStatus === 'empty' ? translate('No barcode information available.') : translate('Start a scan to read barcode information.') }}
+              <span v-if="activeInventory.barcodeStatus === 'loading'" class="gate-barcode-loading-indicator">
+                <span class="gate-barcode-loading-spinner" aria-hidden="true"></span>
+                {{ translate('Loading barcode information…') }}
+              </span>
+              <template v-else>{{ activeInventory.barcodeStatus === 'error' ? translate('Barcode information lookup failed; retrying…') : activeInventory.barcodeStatus === 'empty' ? translate('No barcode information available.') : translate('Start a scan to read barcode information.') }}</template>
             </div>
           </div>
           <div class="panel-note gate-mode-note"><span class="note-icon" aria-hidden="true">i</span> {{ translate('Barcode details are retrieved from Oracle using RFID codes from the scanned tags.') }}</div>
