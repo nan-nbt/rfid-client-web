@@ -362,7 +362,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .gate-table-wrap th, .gate-table-wrap td { width: 33.333%; }
 .barcode-information { margin-top: 16px; }
 .barcode-information h2 { margin: 0 0 8px; color: var(--ink); font-size: 13px; }
-.barcode-information-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
+.barcode-information-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
 .barcode-information-title { min-width: 0; }
 .barcode-information-title h2 { margin: 0 0 4px; color: var(--ink); font-size: 13px; }
 .barcode-information-title .gate-card-description { margin-bottom: 0; }

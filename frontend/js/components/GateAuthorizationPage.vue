@@ -286,7 +286,7 @@ defineExpose({ prepareReaderDisconnect });
               <h2 id="barcodeInformationHeading">{{ translate('Barcode Information') }}</h2>
               <p class="gate-card-description">{{ translate('Matches scanned RFID codes to barcode records from Oracle.') }}</p>
             </div>
-            <div class="gate-barcode-count" role="status" aria-live="polite">{{ translate('Barcode records:') }} {{ displayedBarcodeRows.length }}</div>
+            <div class="gate-barcode-count" role="status" aria-live="polite">{{ translate('Record:') }} {{ displayedBarcodeRows.length }}</div>
           </div>
           <span v-for="column in barcodeColumns" :key="column.key" class="sr-only">{{ translate(column.label) }}</span>
           <div class="table-wrap gate-barcode-table-wrap" :class="{ 'has-rows': displayedBarcodeRows.length }" :aria-busy="state.barcodeStatus === 'loading'" :aria-label="translate('Barcode Information')">
