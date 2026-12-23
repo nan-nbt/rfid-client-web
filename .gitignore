@@ -1,6 +1,23 @@
-.env
-.env.local
+# Local environment configuration
+.env*
+!.env.example
+
+# DevAI/OpenCode workspace data
 .agents/
 .opencode/
+
+# Node.js and Vite artifacts
 node_modules/
+.npm/
+.vite/
+coverage/
+dist/
 frontend/dist/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Java compiler output
+*.class
+target/
