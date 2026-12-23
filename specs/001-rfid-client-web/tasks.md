@@ -6,4 +6,4 @@
 - [x] Document user sign-in, session, logout, and RFID service-account boundaries.
 - [x] Record the browser reader, manual tools, automatic initialization, theme, profile, and activity-log behavior.
 - [x] Inventory HTTP routes, environment configuration, and operational limitations.
-- [x] Link the documented RFID API contract and repository maintenance guidance.
+- [x] Link the vendor UHF DLL reference and repository maintenance guidance; distinguish it from the app's RFID REST interface.

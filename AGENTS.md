@@ -1,6 +1,6 @@
 # Repository instructions
 
-Follow these rules for all changes in this repository. Project principles are in [`.specify/memory/constitution.md`](.specify/memory/constitution.md); the application spec and as-built plan are in [`specs/001-rfid-client-web/`](specs/001-rfid-client-web/spec.md); the RFID API contract is [`docs/rfidapi.md`](docs/rfidapi.md).
+Follow these rules for all changes in this repository. Project principles are in [`.specify/memory/constitution.md`](.specify/memory/constitution.md); the application spec and as-built plan are in [`specs/001-rfid-client-web/`](specs/001-rfid-client-web/spec.md). The client-side RFID REST operation/method allowlist is implemented in `backend/services/rfid-api-client.mjs`; [`docs/dependency/rfidapi.md`](docs/dependency/rfidapi.md) is a vendor Windows UHF DLL manual, not that REST contract.
 
 ## Project structure
 
@@ -17,7 +17,7 @@ Follow these rules for all changes in this repository. Project principles are in
 - Keep public Keycloak user authentication separate from RFID API service-account authentication. Never send the RFID service-account secret or its access token to browser code.
 - Read client settings from environment configuration. Never hardcode credentials, tokens, or environment-specific client values in source files.
 - Preserve Authorization Code with PKCE, state, nonce, ID-token signature/claim validation, same-origin checks, and HTTP-only session cookies when changing authentication code.
-- Keep the current RFID API method, endpoint, and query-parameter contract aligned with [`docs/rfidapi.md`](docs/rfidapi.md).
+- Keep the current RFID REST operation/method allowlist aligned with `backend/services/rfid-api-client.mjs` and its request validation; do not treat the vendor UHF DLL manual under `docs/dependency/` as the REST contract.
 - Treat RFID connect and tag-write operations as potentially state-changing. Do not automatically replay them after an ambiguous network failure without a documented idempotency guarantee from the API.
 - Preserve TLS certificate verification. Do not add insecure TLS modes or disable certificate checks to work around connectivity issues.
 - Keep sessions and credentials server-side. Do not log secrets, bearer tokens, authorization codes, or complete cookies.
@@ -34,7 +34,7 @@ Follow these rules for all changes in this repository. Project principles are in
 ## Documentation and delivery
 
 - Update `specs/001-rfid-client-web/spec.md` and its as-built `plan.md` when application behavior or architecture changes.
-- Update `docs/rfidapi.md` only when the documented upstream RFID API contract changes; keep app-specific behavior in the project specification.
+- Keep RFID REST behavior documented in the application specification and aligned with the backend allowlist. Update the vendor DLL manual under `docs/dependency/` only if that upstream manual changes; keep app-specific behavior in the project specification.
 - Keep `.env.example` complete and secret-free whenever configuration changes.
 - Keep `README.md` focused on setup and a short project overview; link to detailed specifications instead of duplicating them.
 - Do not claim a check was run unless it was actually run. Document known validation gaps and operational limitations plainly.

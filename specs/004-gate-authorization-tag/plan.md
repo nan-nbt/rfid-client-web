@@ -2,9 +2,9 @@
 
 ## Architecture
 
-- `frontend/js/components/ReaderSession.vue` renders separate READER SESSION and READER TUNNING cards in the application header panel, with the tuning card below the connection card. Tuning loads current RF power and enabled antennas on connect and exposes GET/POST operations for both settings on the active connection. It persists the shared session ID, address, and port for the current tab; its pre-disconnect callback stops and drains page operations first.
-- `frontend/js/components/GateAuthorizationPage.vue` uses the app-wide connection ID for authorization switches, read/write mode, inventory polling, table controls, and the activity log. It has no page-local reader configuration.
-- `frontend/js/App.vue` registers the page beneath the Main Menu and composes the feature with the shared API request and activity log functions.
+- `frontend/js/components/ReaderSession.vue` renders separate READER SESSION and READER TUNNING cards in the drawer opened by the bottom-right **Configurations** control; the tuning card is below the connection card. Tuning loads current RF power and enabled antennas on connect and exposes GET/POST operations for both settings on the active connection. It persists the shared session ID, address, and port for the current tab; its pre-disconnect callback stops and drains page operations first.
+- The three implemented workflows—Mass Batch, Gate Authorization, and Verification Tag—share the same reader session and connection ID.
+- `frontend/js/App.vue` composes the page with shared reader configuration, API request wiring, and activity log functions.
 - The page uses existing same-origin RFID API proxy operations. No backend endpoint or upstream RFID API contract change is required.
 - The page composes the shared `ActivityLog.vue` card and clear-log action; the inventory card has separate **Export data** and Clear table controls. Export data creates a dependency-free `.xlsx` workbook with Scanned tags and Barcode information sheets from the currently selected mode's displayed rows.
 - The RFID INVENTORY card keeps independent inventory state for Read Only and Written. Read Only displays the latest scan's tags and barcode rows; repeated scans with unchanged RFID-code sets preserve loaded barcode data. Clearing a mode resets its lookup signature so rescanning the same code triggers a fresh lookup. Written accumulates only confirmed successful EPC writes, preserves them across subsequent scans and mode switches, and clears them only when the user clears that mode's table. Barcode lookups are independently revision-checked and retried per mode.
@@ -14,10 +14,10 @@
 - `backend/services/oracle-barcode-lookup.mjs` compiles and manages the server-side Java JDBC process, limiting each bridge request to 500 codes and never logging SQL parameters or stderr details.
 - `backend/services/OracleBarcodeBridge.java` uses prepared-statement parameters, read-only JDBC access, configured brand/factory filters, and a 2,000-row response cap. Oracle values never enter browser configuration.
 - Docker installs the Java toolchain at image build time and mounts `DB_JDBC_DRIVER_JAR` read-only from the deployment host; neither `.env` nor the JAR is copied into the image.
-- App supplies a separate `useApiClient()` instance to Gate Authorization, Reader Session, and Mass Batch so their activity entries and clear actions remain isolated.
+- App supplies a separate `useApiClient()` instance to Gate Authorization, Reader Session, Mass Batch, and Verification Tag so their activity entries and clear actions remain isolated.
 - `frontend/styles.css` supplies responsive layout and switch styling consistent with the existing application.
 
-## EPC mapping
+- Reader connection, RF power, and antenna controls are shared across Mass Batch, Gate Authorization, and Verification Tag.
 
 - Inventory EPCs are accepted when they contain exactly 24 hexadecimal characters.
 - The first 20 hexadecimal characters are displayed as RFID Code and preserved by writes.
@@ -30,7 +30,7 @@
 - Written mode processes each TID+EPC inventory record, skips records already carrying the selected suffix, and applies a full TID-bank mask before writing so each physical tag is selected independently. It clears the TID selector after each write so subsequent inventory can find other tags. Only successful EPC writes are added to the retained Written table; a later successful write for the same TID/RFID Code updates its row. Successful writes are also remembered by TID, RFID Code, and suffix for this page session. Records without a usable TID are skipped and logged because the API cannot target them individually.
 - Clear table clears only the active mode's tags and barcode rows; switching modes does not discard either mode's state.
 - A write error ends polling because the upstream operation may have succeeded despite a lost response. The page does not replay that write automatically.
-- Leaving the page cancels its browser polling timer. Disconnect remains an explicit operator action.
+- Leaving the page visible area or closing its tab does not unmount its retained component, so active scanning continues in the background. Stop, shared reader disconnect, or application close ends polling.
 - Disconnect is enabled during polling, stops new scans, waits for the in-flight request to finish, and then uses the stored connection ID. A failed disconnect retains the ID so the operator can retry.
 
 ## Documentation
@@ -38,4 +38,4 @@
 - `spec.md` records user requirements and acceptance criteria.
 - `tasks.md` tracks the feature implementation and documentation work.
 - The project-level as-built spec is updated with the feature and source map entry.
-- `docs/rfidapi.md` is unchanged because the upstream contract did not change.
+- `docs/dependency/rfidapi.md` is the vendor Windows UHF DLL manual and remains unchanged because this feature did not change that upstream interface; the application REST allowlist is implemented in `backend/services/rfid-api-client.mjs`.

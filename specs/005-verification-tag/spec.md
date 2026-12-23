@@ -7,7 +7,7 @@ Provide a single-tag verification workflow that compares an RFID tag's EPC with 
 ## User needs
 
 - Open **Verification Tag** from **Main Menus**.
-- Enter or scan one barcode and use the shared reader session.
+- Use the shared reader connection and its bottom-right **Configurations** control; connect one reader before starting verification.
 - Verify exactly one tag with a single inventory request per transaction; do not continuously inventory or accept multiple scanned tags.
 - Compare and display the reader **Tag EPC** and database **Stored EPC** between the reader and database sections.
 - Show the barcode input/query, Tag and Stored EPC comparison, Verified/Unverified result, and barcode information table together inside one card; keep the Activity Log separate.
@@ -34,7 +34,7 @@ Provide a single-tag verification workflow that compares an RFID tag's EPC with 
 6. The barcode table follows Gate Authorization's 14-column layout and contains only data returned for the user's barcode query.
 7. Stored EPC is composed from the selected database row's 20-hex RFID Code plus four-hex DEM value; Verified is shown only for exact equality with Tag EPC.
 8. Success and failure results display text and an accessible status icon; logs are isolated from other page logs and contain no EPC/database data.
-9. No unit-test or integration-test files remain in the project after the requested cleanup; focused rule tests were run during implementation before their test file was removed.
+9. No dedicated Verification Tag unit-test or integration-test file is maintained; focused state-rule tests were run temporarily during implementation, while the retained language-composable test is shared application coverage.
 
 ## Boundaries and limitations
 

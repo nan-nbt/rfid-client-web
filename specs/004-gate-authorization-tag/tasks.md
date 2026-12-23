@@ -5,7 +5,7 @@
 - [x] Use the app-wide TCP reader connection and session state.
 - [x] Add RF power controls with 0–30 validation and optional reader persistence.
 - [x] Share one Reader Session header menu and connection card across pages.
-- [x] Move Reader Session configuration to one header menu and share its connection ID across both reader pages.
+- [x] Move reader connection settings into the bottom-right Configurations drawer and share its connection ID across all reader workflows.
 - [x] Remove page-local Reader Session cards and drain active page operations before shared disconnect.
 - [x] Persist the shared connection ID in tab-scoped browser storage and clear it after successful disconnect.
 - [x] Keep Disconnect available during scanning and wait for an in-flight scan before disconnecting.

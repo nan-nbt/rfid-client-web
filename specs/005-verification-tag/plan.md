@@ -28,4 +28,4 @@
 
 - `spec.md` records feature behavior and acceptance criteria; `tasks.md` tracks its implementation.
 - Project-level as-built specification and plan link this feature.
-- `docs/dependency/rfidapi.md` is unchanged because the upstream API contract is unchanged.
+- `docs/dependency/rfidapi.md` is the vendor Windows UHF DLL manual and remains unchanged because this feature did not change that upstream interface; the application REST allowlist is implemented in `backend/services/rfid-api-client.mjs`.

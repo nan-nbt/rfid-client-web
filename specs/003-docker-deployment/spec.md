@@ -11,6 +11,7 @@ Provide a repeatable container image for deploying the Vue client and Node backe
 - Keep `.env` values, service-account secrets, TLS private keys, and CA files out of the image and build context.
 - Pass private NPM registry credentials through a BuildKit secret mount during the frontend dependency install.
 - Supply runtime settings through Compose environment configuration and mount the outbound CA chain read-only.
+- Mount an approved Oracle JDBC driver read-only at runtime; keep the JAR, database credentials, service-account credentials, and CA certificates outside the image.
 - Preserve certificate verification for OIDC and RFID HTTPS requests.
 - Bind the container server to its container interface while publishing its port only to host loopback for Nginx.
 - Support mounting the application under a configurable path so it can share an existing HTTPS hostname and reverse proxy without taking over the root application.

@@ -7,7 +7,7 @@
 - [x] Add responsive, theme-aware styling and translated labels.
 - [x] Record physical-reader acceptance: user reported on 2026-12-23 that restarting `npm run start` restored barcode verification. On 2026-12-23, user confirmed one-tag Verified, one-tag differing EPC/Unverified, multiple-tag, and no-tag results all passed and matched requirements. These are user-run results, not agent-run end-to-end tests.
 - [x] Build the frontend and run focused unit tests.
-- [x] Remove all unit-test and integration-test files, including the temporary feature rule test after local verification.
+- [x] Remove the temporary Verification Tag rule test after local verification; keep the shared language-composable test as the retained checked-in test.
 - [x] Query barcode information from the exact barcode entered by the user, then compare that barcode-selected database row's `RFID_CODE + DEM_MK` EPC against the single EPC returned by inventory. Keep inventory limited to one request and reject zero, multiple, or invalid tag results.
 - [x] Verify barcode query request validation and Oracle SQL selection are exact and parameterized, and that the table is populated only from that entered-barcode query.
 - [x] Update the feature and project specs/plans to reflect barcode-first lookup and exact comparison; run focused checks and the application build.

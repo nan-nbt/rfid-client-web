@@ -4,10 +4,10 @@
 
 - Vue 3 provides reactive state and single-file components for the browser UI.
 - Vite and `@vitejs/plugin-vue` compile the frontend into static files under `frontend/dist/`.
-- Components under `frontend/js/components/` own sidebar navigation, account menu/profile, reader controls, mass-batch operations, and activity rendering.
+- Components under `frontend/js/components/` own placeholder and workflow navigation, account menu/profile, shared reader configuration, Mass Batch, Gate Authorization, Verification Tag, and activity rendering.
 - `frontend/js/composables/use-api-client.js` centralizes authenticated same-origin RFID requests and bounded activity entries.
 - The backend remains framework-free and uses Node built-ins. `StaticFileController` serves only its configured build directory, checks resolved paths stay within it, and caches hashed build assets.
-- Production builds are generated before deployment; the Node backend continues to bind to loopback and preserve the Keycloak/RFID authentication separation.
+- App uses `frontend/js/App.vue` to retain visited workflow components when their tabs are hidden or closed, allowing Gate Authorization polling to continue until Stop, shared disconnect, or app close.
 
 ## Runtime requirements
 
