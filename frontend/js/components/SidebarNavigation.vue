@@ -130,7 +130,7 @@ defineEmits(['open-page']);
     <div class="sidebar-footer">
       <span class="sidebar-status-dot"></span>
       <span>{{ translate('RFID API client') }}</span>
-      <span class="sidebar-version" aria-label="Version 3.0.0">v3.0.0</span>
+      <span class="sidebar-version" aria-label="Version 3.1.0">v3.1.0</span>
     </div>
   </aside>
 </template>
