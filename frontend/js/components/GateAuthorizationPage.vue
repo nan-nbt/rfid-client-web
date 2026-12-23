@@ -1,5 +1,6 @@
 <script setup>
 import { translate } from '../composables/use-language.js';
+import { formatBarcodeCell } from '../features/barcode-display.js';
 import { computed, onBeforeUnmount, reactive, watch } from 'vue';
 import ActivityLog from './ActivityLog.vue';
 import { createInventoryWorkbook } from '../features/inventory-workbook.js';
@@ -325,7 +326,7 @@ defineExpose({ prepareReaderDisconnect });
               <thead><tr><th v-for="column in barcodeColumns" :key="column.key" class="barcode-column">{{ translate(column.label) }}</th></tr></thead>
               <tbody>
                 <tr v-for="(row, index) in displayedBarcodeRows" :key="`${row.barcode}:${row.rfidCode}:${index}`">
-                  <td v-for="column in barcodeColumns" :key="column.key" class="barcode-column">{{ row[column.key] }}</td>
+                  <td v-for="column in barcodeColumns" :key="column.key" class="barcode-column">{{ formatBarcodeCell(row[column.key]) }}</td>
                 </tr>
               </tbody>
             </table>
