@@ -119,6 +119,7 @@ defineEmits(['open-page']);
           @click.prevent="$emit('open-page', page.id)"
         >
           <svg v-if="page.id === 'gate-authorization'" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 20 6v5.5c0 5-3.4 8.2-8 9.5-4.6-1.3-8-4.5-8-9.5V6l8-3Z"/><path d="m8.5 12 2.2 2.2 4.8-4.8"/></svg>
+          <svg v-else-if="page.id === 'verification-tag'" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7V4h3M17 4h3v3M20 17v3h-3M7 20H4v-3"/><path d="M7 9h10M7 12h10M7 15h7"/></svg>
           <svg v-else viewBox="0 0 24 24" aria-hidden="true"><path d="M20.6 13.1 11 3.5H4v7l9.6 9.6a2.1 2.1 0 0 0 3 0l4-4a2.1 2.1 0 0 0 0-3Z"/><circle cx="7.5" cy="7.5" r="1.1"/></svg>
           <span>{{ page.title }}</span>
           </a>

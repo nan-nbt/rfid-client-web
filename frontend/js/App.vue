@@ -2,6 +2,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import MassBatchPage from './components/MassBatchPage.vue';
 import GateAuthorizationPage from './components/GateAuthorizationPage.vue';
+import VerificationTagPage from './components/VerificationTagPage.vue';
 import ReaderSession from './components/ReaderSession.vue';
 import ActivityLog from './components/ActivityLog.vue';
 import SidebarNavigation from './components/SidebarNavigation.vue';
@@ -14,7 +15,8 @@ const pages = [
   { id: 'example-2', title: 'Example Menu #2', icon: '2', group: 'configuration' },
   { id: 'example-3', title: 'Example Menu #3', icon: '3', group: 'configuration' },
   { id: 'mass-batch', title: 'Mass Batch Initialize Tag', icon: '', group: 'main' },
-  { id: 'gate-authorization', title: 'Gate Authorization Tag', icon: '', group: 'main' }
+  { id: 'gate-authorization', title: 'Gate Authorization Tag', icon: '', group: 'main' },
+  { id: 'verification-tag', title: 'Verification Tag', icon: '', group: 'main' }
 ];
 
 const activePageId = ref('');
@@ -25,6 +27,7 @@ const connectionStatus = ref('disconnected');
 const readerSessionBusy = ref(false);
 const massBatchBusy = ref(false);
 const gateBusy = ref(false);
+const verificationBusy = ref(false);
 const massBatchAutomatic = ref(false);
 const massBatchEpcWriteRevision = ref(0);
 const gateReading = ref(false);
@@ -37,9 +40,11 @@ const menuTabs = ref(null);
 const sidebarToggle = ref(null);
 const massBatchPageRef = ref(null);
 const gateAuthorizationPageRef = ref(null);
+const verificationTagPageRef = ref(null);
 const { entries: readerEntries, log: readerLog, clearLog: clearReaderLog, request: readerRequest } = useApiClient();
 const { entries: massBatchEntries, log: massBatchLog, clearLog: clearMassBatchLog, request: massBatchRequest } = useApiClient();
 const { entries: gateEntries, log: gateLog, clearLog: clearGateLog, request: gateRequest } = useApiClient();
+const { entries: verificationEntries, log: verificationLog, clearLog: clearVerificationLog, request: verificationRequest } = useApiClient();
 
 const openedPages = computed(() => openPageIds.value
   .map((id) => pages.find((page) => page.id === id))
@@ -133,7 +138,8 @@ function toggleSidebar() {
 async function prepareReaderDisconnect() {
   await Promise.all([
     massBatchPageRef.value?.prepareReaderDisconnect?.(),
-    gateAuthorizationPageRef.value?.prepareReaderDisconnect?.()
+    gateAuthorizationPageRef.value?.prepareReaderDisconnect?.(),
+    verificationTagPageRef.value?.prepareReaderDisconnect?.()
   ]);
 }
 </script>
@@ -205,7 +211,7 @@ async function prepareReaderDisconnect() {
             <MassBatchPage
               ref="massBatchPageRef"
               :connection-id="connectionId"
-              :reader-session-busy="readerSessionBusy || gateBusy || gateReading"
+              :reader-session-busy="readerSessionBusy || gateBusy || gateReading || verificationBusy"
               :request="massBatchRequest"
               :entries="massBatchEntries"
               :log="massBatchLog"
@@ -215,7 +221,8 @@ async function prepareReaderDisconnect() {
               @epc-write="massBatchEpcWriteRevision += 1"
             />
           </template>
-          <GateAuthorizationPage v-else-if="page.id === 'gate-authorization'" ref="gateAuthorizationPageRef" :connection-id="connectionId" :reader-session-busy="readerSessionBusy || massBatchBusy || massBatchAutomatic" :external-epc-write-revision="massBatchEpcWriteRevision" :entries="gateEntries" :request="gateRequest" :log="gateLog" :clear-log="clearGateLog" @reader-busy="gateBusy = $event" @reader-auto-state="gateReading = $event" />
+          <GateAuthorizationPage v-else-if="page.id === 'gate-authorization'" ref="gateAuthorizationPageRef" :connection-id="connectionId" :reader-session-busy="readerSessionBusy || massBatchBusy || massBatchAutomatic || verificationBusy" :external-epc-write-revision="massBatchEpcWriteRevision" :entries="gateEntries" :request="gateRequest" :log="gateLog" :clear-log="clearGateLog" @reader-busy="gateBusy = $event" @reader-auto-state="gateReading = $event" />
+          <VerificationTagPage v-else-if="page.id === 'verification-tag'" ref="verificationTagPageRef" :connection-id="connectionId" :reader-session-busy="readerSessionBusy || massBatchBusy || massBatchAutomatic || gateBusy || gateReading" :entries="verificationEntries" :request="verificationRequest" :log="verificationLog" :clear-log="clearVerificationLog" @reader-busy="verificationBusy = $event" />
           <div v-else class="card placeholder-page-card">
             <p class="eyebrow">{{ translate('PLACEHOLDER PAGE') }}</p>
             <h2>{{ translate(page.title) }}</h2>
@@ -238,7 +245,7 @@ async function prepareReaderDisconnect() {
             <ReaderSession
               v-model:connection-id="connectionId"
               :request="readerRequest"
-              :operation-busy="readerSessionBusy || massBatchBusy || gateBusy"
+              :operation-busy="readerSessionBusy || massBatchBusy || gateBusy || verificationBusy"
               :automatic-running="massBatchAutomatic || gateReading"
               session-storage-key="gate-authorization-reader-session"
               :before-disconnect="prepareReaderDisconnect"

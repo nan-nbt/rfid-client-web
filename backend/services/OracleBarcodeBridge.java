@@ -41,19 +41,22 @@ class OracleBarcodeBridge {
   }
 
   private static List<String[]> query(String[] fields) throws Exception {
-    if (fields.length < 4) throw new IllegalArgumentException("Invalid request.");
+    if (fields.length < 5) throw new IllegalArgumentException("Invalid request.");
     String brandNo = decode(fields[1]);
     String factNo = decode(fields[2]);
-    int codeCount = Integer.parseInt(fields[3]);
-    if (brandNo.isBlank() || factNo.isBlank() || codeCount < 1 || codeCount > MAX_CODES_PER_QUERY || fields.length != codeCount + 4) {
+    String lookupType = fields[3];
+    int valueCount = Integer.parseInt(fields[4]);
+    if (brandNo.isBlank() || factNo.isBlank() || !(lookupType.equals("barcode") || lookupType.equals("rfidCode")) || valueCount < 1 || valueCount > MAX_CODES_PER_QUERY || fields.length != valueCount + 5) {
       throw new IllegalArgumentException("Invalid barcode lookup scope.");
     }
 
-    List<String> codes = new ArrayList<>(codeCount);
-    for (int index = 0; index < codeCount; index++) {
-      String code = decode(fields[index + 4]);
-      if (!code.matches("[0-9A-F]{20}")) throw new IllegalArgumentException("Invalid RFID code.");
-      codes.add(code);
+    List<String> values = new ArrayList<>(valueCount);
+    for (int index = 0; index < valueCount; index++) {
+      String value = decode(fields[index + 5]);
+      if (lookupType.equals("barcode") ? value.isBlank() || value.length() > 256 : !value.matches("[0-9A-F]{20}")) {
+        throw new IllegalArgumentException("Invalid barcode lookup value.");
+      }
+      values.add(value);
     }
 
     List<String[]> rows = new ArrayList<>();
@@ -66,14 +69,13 @@ class OracleBarcodeBridge {
     try (Connection connection = DriverManager.getConnection(jdbcUrl, requiredEnvironment("DB_USERNAME"), requiredEnvironment("DB_PASSWORD"))) {
       connection.setReadOnly(true);
       int start = 0;
-      while (start < codes.size() && rows.size() < MAX_TOTAL_ROWS) {
-        List<String> batch = codes.subList(start, Math.min(start + MAX_CODES_PER_QUERY, codes.size()));
+      while (start < values.size() && rows.size() < MAX_TOTAL_ROWS) {
+        List<String> batch = lookupType.equals("rfidCode") ? values.subList(start, Math.min(start + MAX_CODES_PER_QUERY, values.size())) : values;
         int remainingRows = MAX_TOTAL_ROWS - rows.size();
-        String upperBinds = placeholders(batch.size());
-        String lowerBinds = placeholders(batch.size());
+        String barcodeFilter = lookupType.equals("barcode") ? "BAR_NO = ?" : "RFID_CODE IN (" + placeholders(batch.size()) + ") OR RFID_CODE IN (" + placeholders(batch.size()) + ")";
         String sql = "SELECT * FROM (SELECT BAR_NO, PRO_DATE, SPEC_NO, SPEC_VERSION, ARTIC_NO, SIZE_NO, LR_MK, SCAN_TIME, "
           + "INOUT_NO, STOCK_NO, POS_NO, INOUT_DATE, RFID_CODE, DEM_MK FROM DEV_BARNO "
-          + "WHERE BRAND_NO = ? AND FACT_NO = ? AND (RFID_CODE IN (" + upperBinds + ") OR RFID_CODE IN (" + lowerBinds + ")) "
+          + "WHERE BRAND_NO = ? AND FACT_NO = ? AND (" + barcodeFilter + ") "
           + "ORDER BY BAR_NO) WHERE ROWNUM <= " + Math.min(MAX_ROWS_PER_QUERY, remainingRows);
 
         try (PreparedStatement statement = connection.prepareStatement(sql)) {
@@ -81,8 +83,10 @@ class OracleBarcodeBridge {
           statement.setString(1, brandNo);
           statement.setString(2, factNo);
           int parameter = 3;
-          for (String code : batch) statement.setString(parameter++, code);
-          for (String code : batch) statement.setString(parameter++, code.toLowerCase(Locale.ROOT));
+          for (String value : batch) statement.setString(parameter++, value);
+          if (lookupType.equals("rfidCode")) {
+            for (String value : batch) statement.setString(parameter++, value.toLowerCase(Locale.ROOT));
+          }
           try (ResultSet result = statement.executeQuery()) {
             while (result.next()) {
               String[] row = new String[COLUMN_NAMES.length];

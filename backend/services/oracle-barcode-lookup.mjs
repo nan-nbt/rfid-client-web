@@ -23,14 +23,26 @@ export class OracleBarcodeController {
   async handle(req, res, url) {
     if (!this.isSameOrigin(req)) return jsonResponse(res, 403, errorPayload(403, 'Forbidden', 'Cross-origin requests are not allowed.'));
     if (req.method !== 'GET') return jsonResponse(res, 405, errorPayload(405, 'Method Not Allowed', 'barcode-information requires GET.'));
-    const codes = [...new Set(url.searchParams.getAll('rfidCode').flatMap((value) => value.split(',')))];
-    if (!codes.length || codes.some((code) => !/^[0-9A-F]{20}$/.test(code))) {
-      return jsonResponse(res, 400, errorPayload(400, 'Bad Request', 'Provide one or more valid 20-character RFID codes.'));
+    if (url.searchParams.has('barcode') && url.searchParams.has('rfidCode')) {
+      return jsonResponse(res, 400, errorPayload(400, 'Bad Request', 'Provide a barcode or RFID codes, not both.'));
     }
-    if (codes.length > 1000) return jsonResponse(res, 400, errorPayload(400, 'Bad Request', 'Request no more than 1000 RFID codes at a time.'));
+
+    const barcodes = url.searchParams.getAll('barcode');
+    const codes = [...new Set(url.searchParams.getAll('rfidCode').flatMap((value) => value.split(',')))];
+    if (barcodes.length) {
+      if (barcodes.length !== 1 || !barcodes[0].trim() || barcodes[0].length > 256) {
+        return jsonResponse(res, 400, errorPayload(400, 'Bad Request', 'Provide exactly one barcode between 1 and 256 characters.'));
+      }
+    } else if (!codes.length || codes.some((code) => !/^[0-9A-F]{20}$/.test(code))) {
+      return jsonResponse(res, 400, errorPayload(400, 'Bad Request', 'Provide one or more valid 20-character RFID codes.'));
+    } else if (codes.length > 1000) {
+      return jsonResponse(res, 400, errorPayload(400, 'Bad Request', 'Request no more than 1000 RFID codes at a time.'));
+    }
 
     try {
-      const rows = await this.lookup.findByRfidCodes(codes);
+      const rows = barcodes.length
+        ? await this.lookup.findByBarcode(barcodes[0])
+        : await this.lookup.findByRfidCodes(codes);
       return jsonResponse(res, 200, { success: true, data: rows });
     } catch {
       return jsonResponse(res, 502, errorPayload(502, 'Bad Gateway', 'Could not retrieve barcode information from the database.'));
@@ -55,26 +67,33 @@ class OracleJdbcBridgeLookup {
     this.ready = this.start();
   }
 
+  async findByBarcode(barcode) {
+    return this.query(barcode);
+  }
+
   async findByRfidCodes(rfidCodes) {
     const codes = [...new Set(rfidCodes.filter((code) => /^[0-9A-F]{20}$/.test(code)))].sort();
     const rows = [];
     for (let offset = 0; offset < codes.length; offset += MAX_CODES_PER_QUERY) {
-      rows.push(...await this.query(codes.slice(offset, offset + MAX_CODES_PER_QUERY)));
+      rows.push(...await this.query({ rfidCodes: codes.slice(offset, offset + MAX_CODES_PER_QUERY) }));
       if (rows.length >= MAX_ROWS_PER_LOOKUP) return rows.slice(0, MAX_ROWS_PER_LOOKUP);
     }
     return rows;
   }
 
-  async query(codes) {
+  async query(criteria) {
     await this.ready;
     if (this.failure) throw this.failure;
     const requestId = String(++this.nextRequestId);
+    const isBarcodeQuery = typeof criteria === 'string';
+    const values = isBarcodeQuery ? [criteria] : criteria.rfidCodes;
     const fields = [
       requestId,
       Buffer.from(this.config.barcodeBrandNo, 'utf8').toString('base64'),
       Buffer.from(this.config.barcodeFactNo, 'utf8').toString('base64'),
-      String(codes.length),
-      ...codes.map((code) => Buffer.from(code, 'utf8').toString('base64'))
+      isBarcodeQuery ? 'barcode' : 'rfidCode',
+      String(values.length),
+      ...values.map((value) => Buffer.from(value, 'utf8').toString('base64'))
     ];
     const promise = new Promise((resolve, reject) => {
       const timeout = setTimeout(() => {
