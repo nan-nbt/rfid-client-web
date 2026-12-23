@@ -163,7 +163,6 @@ onBeforeUnmount(() => emit('reader-busy', false));
               <input id="verificationBarcode" v-model="state.barcodeInput" type="text" maxlength="256" autocomplete="off" :placeholder="translate('Scan or enter barcode')" :disabled="state.busy" required />
             </label>
             <button class="button button-primary" type="submit" :disabled="!connectionId || !state.barcodeInput.trim() || state.busy || readerSessionBusy">
-              <span v-if="state.busy" class="connection-loading-spinner" aria-hidden="true"></span>
               {{ translate('Verify tag') }}
             </button>
           </form>
