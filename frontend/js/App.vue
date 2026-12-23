@@ -193,6 +193,7 @@ async function prepareReaderDisconnect() {
               <article><span class="overview-icon">01</span><div><h2>{{ translate('Shared reader configuration') }}</h2><p>{{ translate('Set the reader IP, port, and RF power once. The same connection is available to both workflows.') }}</p></div></article>
               <article><span class="overview-icon">02</span><div><h2>{{ translate('Mass Batch Initialize Tag') }}</h2><p>{{ translate('Automatically initialize eligible tags with a zero EPC, or manually read, select, and write tags.') }}</p></div></article>
               <article><span class="overview-icon">03</span><div><h2>{{ translate('Gate Authorization Tag') }}</h2><p>{{ translate('Set four gate permissions, read inventory without writing, or write the selected authorization value to each detected tag.') }}</p></div></article>
+              <article><span class="overview-icon">04</span><div><h2>{{ translate('Verification Tag') }}</h2><p>{{ translate('Scan a barcode, present one tag, and compare its EPC with Oracle RFID Code + DEM.') }}</p></div></article>
             </div>
           </div>
         </section>
