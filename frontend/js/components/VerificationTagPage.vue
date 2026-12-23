@@ -152,7 +152,7 @@ onBeforeUnmount(() => emit('reader-busy', false));
       <div class="verification-card-content">
         <section class="verification-barcode-query" aria-labelledby="verificationQueryHeading">
           <div class="verification-section-heading">
-            <h2 id="verificationQueryHeading">{{ translate('Barcode query') }}</h2>
+            <h2 id="verificationQueryHeading">{{ translate('Query') }}</h2>
             <p class="gate-card-description">{{ translate('Enter or scan a barcode, then verify it against one RFID tag.') }}</p>
             <p v-if="!connectionId" class="gate-card-description" role="status">{{ translate('Connect a reader to verify a tag.') }}</p>
           </div>
@@ -172,7 +172,7 @@ onBeforeUnmount(() => emit('reader-busy', false));
           <article class="verification-epc-card">
             <div class="verification-epc-heading">
               <span class="verification-epc-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 7V4h3M17 4h3v3M20 17v3h-3M7 20H4v-3"/><path d="M7 9h10M7 12h10M7 15h7"/></svg></span>
-              <div><p class="eyebrow">{{ translate('TAG') }}</p><h2>{{ translate('Original EPC') }}</h2></div>
+              <div><p class="eyebrow">{{ translate('READER') }}</p><h2>{{ translate('Tag EPC') }}</h2></div>
             </div>
             <code class="verification-epc-value">{{ state.tagEpc || '—' }}</code>
           </article>
@@ -199,10 +199,9 @@ onBeforeUnmount(() => emit('reader-busy', false));
           <div class="verification-barcode-heading">
             <div class="verification-table-heading">
               <h2 id="verificationBarcodeInfoHeading">{{ translate('Barcode information') }}</h2>
-              <p class="gate-card-description">{{ translate('Shows Oracle records for the barcode entered above; verification compares the composed RFID Code and DEM EPC.') }}</p>
-            <p class="gate-card-description">{{ translate('This lookup runs before inventory; the EPC comparison is not searched back into the database.') }}</p>
+              <p class="gate-card-description verification-barcode-description">{{ translate('Oracle barcode details; compare tag EPC with RFID Code + DEM.') }}</p>
             </div>
-            <span class="gate-barcode-count">{{ state.barcodeRows.length }} {{ translate(state.barcodeRows.length === 1 ? 'record' : 'records') }}</span>
+            <div class="gate-barcode-count" role="status" aria-live="polite">{{ translate('Record:') }} {{ state.barcodeRows.length }}</div>
           </div>
           <div class="table-wrap gate-barcode-table-wrap" :class="{ 'has-rows': state.barcodeStatus === 'loaded' && state.barcodeRows.length }">
             <table>
@@ -218,7 +217,7 @@ onBeforeUnmount(() => emit('reader-busy', false));
               <template v-else>{{ translate(state.barcodeStatus === 'error' ? 'Barcode information lookup failed.' : state.barcodeStatus === 'empty' ? 'No barcode information available.' : 'Enter a barcode and verify one tag.') }}</template>
             </div>
           </div>
-          <p class="panel-note verification-note"><span class="note-icon" aria-hidden="true">i</span>{{ translate('Each verification makes one inventory request and accepts exactly one tag. Continuous scanning and multiple tags are not supported.') }}</p>
+          <p class="panel-note verification-note"><span class="note-icon" aria-hidden="true">i</span><span class="verification-note-text">{{ translate('One inventory read per check; present one tag only.') }}</span></p>
         </section>
       </div>
     </section>

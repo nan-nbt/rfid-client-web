@@ -382,7 +382,8 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .verification-section-heading .gate-card-description, .verification-table-heading .gate-card-description { margin: 4px 0 0; }
 .verification-input-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 8px; }
 .verification-barcode-field { max-width: none; }
-.verification-note { margin: 0; }
+.verification-note { min-width: 0; margin: 0; font-size: 9px; }
+.verification-note-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .verification-comparison-grid { display: grid; grid-template-columns: minmax(0, 1fr) 72px minmax(0, 1fr); align-items: center; gap: 12px; }
 .verification-epc-card { min-width: 0; padding: 12px 14px; border: 1px solid var(--line); border-radius: 9px; background: linear-gradient(140deg, var(--card), var(--surface)); }
 .verification-epc-heading { display: flex; align-items: center; gap: 11px; margin-bottom: 14px; }
@@ -406,7 +407,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .verification-barcode-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
 .verification-table-heading { min-width: 0; }
 .verification-table-heading h2 { margin: 0; }
-.verification-table-heading .gate-card-description { margin-bottom: 0; }
+.verification-table-heading .gate-card-description { max-width: 100%; margin-bottom: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 9px; }
 .verification-selected-row td { background: var(--blue-soft); }
 .gate-barcode-empty-state { position: absolute; inset: 32px 0 0; display: grid; min-height: 40px; place-items: center; padding: 12px; background: var(--card); color: #98a3ae; font-size: 11px; text-align: center; }
 .gate-barcode-empty-state.error { color: var(--red); }
@@ -610,6 +611,7 @@ footer span { padding: 0 4px; color: #c1c8ce; }
 :root[data-resolved-theme="dark"] .sidebar-link.active { border-color: #405a7e; background: var(--blue-soft); color: #b7ceff; }
 :root[data-resolved-theme="dark"] .main-card-header { background: #1e2936; }
 :root[data-resolved-theme="dark"] .verification-epc-value { background: #121d28; color: #e0e8f0; }
+:root[data-resolved-theme="dark"] .verification-epc-icon { border-color: #405a7e; color: #8cb1ff; }
 :root[data-resolved-theme="dark"] .verification-epc-icon.database { border-color: #345443; background: #1d382c; color: #64d9a2; }
 :root[data-resolved-theme="dark"] .verification-result-card.verified { border-color: var(--green); background: #1b3429; color: #64d9a2; }
 :root[data-resolved-theme="dark"] .verification-result-card.unverified { border-color: var(--red); background: #382329; color: #ff858e; }

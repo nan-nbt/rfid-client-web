@@ -17,6 +17,8 @@
 - [x] Keep all computed success/failure log text static so EPC and Oracle data are not copied into the page log.
 - [x] Explain that Oracle is looked up by the entered barcode first and the EPC comparison is not an RFID-code lookup.
 - [x] Add the Oracle lookup length limit to barcode input and provide a prompt to connect the shared reader.
+- [x] Refresh the query label, reader EPC label, and concise single-line barcode details and inventory note.
+- [x] Match the Reader Tag EPC outline icon and barcode row-count label to Gate Authorization.
 
 <!-- devai:before-release -->
 ## Before release
