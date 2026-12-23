@@ -103,6 +103,7 @@ Copy `.env.example` to `.env`. Values already supplied by the process environmen
 | `PORT` | No | `8080` | HTTP listening port. |
 | `HOST` | No | `127.0.0.1` | HTTP bind address; Docker Compose overrides this inside the container. |
 | `APP_BASE_PATH` | No | `/` | Slash-delimited mount path for frontend, auth, and API routes; must end with `/`. |
+| `APP_VERSION` | No | `3.1.0` | Version text displayed in the sidebar. Vite embeds it at build time; rebuild the frontend after changing it. |
 | `OIDC_ISSUER` | Yes | — | HTTPS Keycloak realm issuer. |
 | `OIDC_CLIENT_ID` | Yes | — | Public OIDC client ID. |
 | `OIDC_REDIRECT_URI` | Yes | — | OIDC callback URI; its path must match `APP_BASE_PATH`. |
@@ -144,7 +145,7 @@ The config loader supports simple `KEY=value` lines and single- or double-quoted
 | `backend/services/rfid-api-client.mjs` | RFID operation methods and upstream response parsing. |
 | `backend/services/oracle-barcode-lookup.mjs` | Authenticated barcode/RFID-Code endpoint validation and Java/JDBC process lifecycle. |
 | `backend/services/OracleBarcodeBridge.java` | Parameterized, read-only, brand/factory-scoped barcode or RFID-Code Oracle query and JSON bridge protocol. |
-| `vite.config.js` | Vue plugin, frontend root, and production build output. |
+| `vite.config.js` | Vue plugin, frontend root, production build output, and build-time app version injection. |
 | `frontend/js/App.vue` | Top-level page composition, navigation tabs, reader session state, and API client wiring. |
 | `frontend/js/composables/use-api-client.js` | Browser-to-backend requests and bounded activity state; App creates separate instances for Reader Session and each feature page. |
 | `frontend/js/composables/use-language.js` | Persisted interface language and translated frontend strings. |

@@ -38,4 +38,4 @@
 
 ## Configuration and runtime
 
-All environment-specific endpoints, client identifiers, credentials, and session settings come from `.env` or process environment variables, with `.env.example` documenting the names and defaults. Sessions and token caches are process-local memory. In the Docker deployment, Compose passes `.env` values as runtime variables and mounts the trusted CA chain; secrets and certificates are excluded from the image build context.
+All environment-specific endpoints, client identifiers, credentials, and session settings come from `.env` or process environment variables, with `.env.example` documenting the names and defaults. `APP_VERSION` is read by Vite at frontend build time and embedded in the sidebar version label; changing it requires rebuilding the frontend (including the Docker image). Sessions and token caches are process-local memory. In the Docker deployment, Compose passes `.env` values as runtime variables and mounts the trusted CA chain; secrets and certificates are excluded from the image build context.

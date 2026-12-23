@@ -2,7 +2,9 @@ FROM repo.pouchen.com/docker-pcc-group/library/node:24.15.0-alpine AS frontend-b
 
 WORKDIR /app
 ARG VITE_BASE_PATH=/
-ENV VITE_BASE_PATH=${VITE_BASE_PATH}
+ARG APP_VERSION=3.1.0
+ENV VITE_BASE_PATH=${VITE_BASE_PATH} \
+    APP_VERSION=${APP_VERSION}
 
 COPY package.json package-lock.json ./
 RUN --mount=type=secret,id=npmrc,target=/root/.npmrc,required=true npm ci

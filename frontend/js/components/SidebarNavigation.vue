@@ -2,6 +2,7 @@
 import { ref } from 'vue';
 import { translate } from '../composables/use-language.js';
 
+const appVersion = __APP_VERSION__;
 const baseUrl = import.meta.env.BASE_URL;
 const expandedSections = ref({ configuration: true, main: true });
 
@@ -130,7 +131,7 @@ defineEmits(['open-page']);
     <div class="sidebar-footer">
       <span class="sidebar-status-dot"></span>
       <span>{{ translate('RFID API client') }}</span>
-      <span class="sidebar-version" aria-label="Version 3.1.0">v3.1.0</span>
+      <span class="sidebar-version" :aria-label="`Version ${appVersion}`">v{{ appVersion }}</span>
     </div>
   </aside>
 </template>

@@ -4,6 +4,7 @@ services:
       context: .
       args:
         VITE_BASE_PATH: ${APP_BASE_PATH:-/}
+        APP_VERSION: ${APP_VERSION:-3.1.0}
       secrets:
         - npmrc
     image: rfid-client-web:local
