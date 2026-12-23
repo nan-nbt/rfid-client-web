@@ -1,6 +1,7 @@
 <script setup>
 import { computed, onBeforeUnmount, reactive } from 'vue';
 import { translate } from '../composables/use-language.js';
+import { formatBarcodeCell } from '../features/barcode-display.js';
 import ActivityLog from './ActivityLog.vue';
 import { compareEpcs, findBarcodeRecord, findUniqueBarcodeRow, readAndLookupSingleTag } from '../features/verification-tag-state.js';
 
@@ -208,7 +209,7 @@ onBeforeUnmount(() => emit('reader-busy', false));
               <thead><tr><th v-for="column in barcodeColumns" :key="column.key">{{ translate(column.label) }}</th></tr></thead>
               <tbody>
                 <tr v-for="(row, index) in state.barcodeRows" :key="`${row.barcode}-${index}`" :class="{ 'verification-selected-row': selectedBarcodeRecord?.barcode === row.barcode }">
-                  <td v-for="column in barcodeColumns" :key="column.key">{{ row[column.key] ?? '—' }}</td>
+                  <td v-for="column in barcodeColumns" :key="column.key">{{ formatBarcodeCell(row[column.key]) }}</td>
                 </tr>
               </tbody>
             </table>
