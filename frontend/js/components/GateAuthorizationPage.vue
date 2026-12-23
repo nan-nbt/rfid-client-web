@@ -263,8 +263,10 @@ defineExpose({ prepareReaderDisconnect });
     <div class="gate-authorization-grid">
       <section class="gate-controls card" aria-labelledby="gateControlsHeading">
         <div class="gate-card-title"><p class="eyebrow">{{ translate('GATE AUTHORIZATION') }}</p></div>
-        <h2 id="gateControlsHeading">{{ translate('Authorization switches') }}</h2>
-        <p class="gate-card-description">{{ translate('Set the four gate permissions that make up the EPC authorization value.') }}</p>
+        <div class="gate-controls-heading">
+          <h2 id="gateControlsHeading">{{ translate('Authorization switches') }}</h2>
+          <p class="gate-card-description">{{ translate('Set the four gate permissions that make up the EPC authorization value.') }}</p>
+        </div>
         <p class="gate-value"><span>{{ translate('Current EPC suffix') }}</span><strong>{{ authorization }}</strong></p>
         <label v-for="gate in gates" :key="gate.id" class="gate-switch-row">
           <span>{{ translate(gate.label) }}</span>

@@ -334,7 +334,8 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .gate-card-title { display: flex; min-height: var(--card-title-min-height); align-items: center; justify-content: space-between; margin: -16px -16px 12px; padding: var(--card-title-padding-y) 16px; border-bottom: 1px solid var(--line); }
 .gate-card-title .eyebrow { margin: 0; }
 .gate-controls h2, .gate-tags h2 { margin: 0; color: var(--ink); font-size: 14px; }
-.gate-controls > h2 { margin-bottom: 10px; }
+.gate-controls-heading { margin-bottom: 12px; }
+.gate-controls-heading .gate-card-description { margin-bottom: 0; }
 .gate-card-description { margin: 4px 0 12px; color: var(--muted); font-size: 10px; line-height: 1.45; }
 .gate-inventory-heading { display: flex; align-items: center; gap: 10px; }
 .gate-inventory-heading .gate-card-description { margin-bottom: 0; }
@@ -417,6 +418,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 @media (prefers-reduced-motion: reduce) { .gate-barcode-loading-spinner { animation-duration: 1.5s; } }
 .gate-empty-state { position: absolute; inset: 32px 0 0; display: grid; place-items: center; padding: 12px; color: #98a3ae; font-size: 11px; text-align: center; }
 .gate-mode-note { margin: 10px 1px 0; color: var(--muted); font-size: 10px; line-height: 1.5; }
+.gate-tags .barcode-information { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line); }
 .workspace-header { display: flex; min-height: var(--card-title-min-height); align-items: stretch; gap: 12px; padding: 0 13px; border-bottom: 1px solid var(--line); }
 .workspace-header > .eyebrow { align-self: center; margin: 0; white-space: nowrap; }
 .workflow-status-group { display: flex; align-items: center; gap: 10px; margin-left: auto; }
