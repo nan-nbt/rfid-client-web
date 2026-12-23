@@ -54,7 +54,7 @@ defineEmits(['open-page']);
 
 <template>
   <aside id="appSidebar" class="sidebar" :aria-label="translate('Application navigation')">
-    <a class="sidebar-brand" href="#mainContent" :aria-label="`${translate('Mass Batch Initialize Tag')} home`">
+    <a class="sidebar-brand" href="#mainContent" :aria-label="`${translate('Tag Initialization')} home`">
       <img class="sidebar-logo" :src="`${baseUrl}favicon.ico`" alt="" />
       <span><small>{{ translate('RFID PLATFORM') }}</small><strong>RFID Client Web</strong></span>
     </a>

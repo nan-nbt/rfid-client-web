@@ -225,7 +225,7 @@ onBeforeUnmount(() => {
       </div>
       <ol class="help-steps">
         <li><strong>{{ translate('Connect a reader.') }}</strong> {{ translate('Use the gear Configuration control at the bottom of the main frame to enter the reader IP and port, then connect.') }}</li>
-        <li><strong>{{ translate('Choose a workflow.') }}</strong> {{ translate('Open Mass Batch Initialize Tag to initialize eligible tags, or Gate Authorization Tag to read inventory and manage gate permissions.') }}</li>
+        <li><strong>{{ translate('Choose a workflow.') }}</strong> {{ translate('Open Tag Initialization to initialize eligible tags, or Tag Authorization to read inventory and manage gate permissions.') }}</li>
         <li><strong>{{ translate('Review activity.') }}</strong> {{ translate('Each workflow has its own activity log. Reader connection activity is shared in the Configuration panel.') }}</li>
       </ol>
     </div>

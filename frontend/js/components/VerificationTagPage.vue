@@ -145,7 +145,7 @@ onBeforeUnmount(() => emit('reader-busy', false));
 </script>
 
 <template>
-  <section class="verification-tag-page" :aria-label="translate('Verification Tag')">
+  <section class="verification-tag-page" :aria-label="translate('Tag Verification')">
     <section class="workspace card verification-scan-card" aria-labelledby="verificationInputHeading">
       <div class="workspace-header">
         <p class="eyebrow" id="verificationInputHeading">{{ translate('VERIFICATION TAG') }}</p>

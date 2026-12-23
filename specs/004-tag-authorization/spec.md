@@ -1,4 +1,6 @@
-# Gate Authorization Tag
+# Tag Authorization
+
+This feature remains under the historical `004-tag-authorization` directory; **Tag Authorization** is the visible app name.
 
 ## Purpose
 
@@ -6,13 +8,13 @@ Provide a separate RFID reader workflow for displaying and writing four gate aut
 
 ## User needs
 
-- Open **Gate Authorization Tag** from **Main Menus**, below **Mass Batch Initialize Tag**.
+- Open **Tag Authorization** from **Main Menus**, below **Tag Initialization**.
 - Use the app-wide reader session configured from the bottom-right **Configurations** control beside the global connection status; its drawer contains shared reader connection, RF power/antenna controls, and reader activity.
 - Set RF power from 0 through 30 and configure enabled reader antennas 1–16 in the separate **READER TUNNING** card below **READER SESSION**; optionally save either setting on the reader.
 - Set authorization independently for All Prohibited, Entrance Gate, Development Center, and Sample Room. The displayed EPC suffix is a four-character binary value where `1` means authorized and `0` means unauthorized.
 - Read tags without changing them, or automatically write the selected authorization value as tags are scanned.
 - Review each scanned tag by its 20-hex RFID Code and the last four EPC characters. Read Only and Written have separate Scanned tags and Barcode information data. Read Only shows the latest inventory scan temporarily. Written lists only tags whose EPC write succeeded and keeps those records across later scans and mode switches until the user clears the Written table. The Written barcode table follows those confirmed-write records. Export the current mode's scanned tags and barcode information together in one workbook, on separate worksheets.
-- Review recent reader/API activity and clear the activity log from its card; keep its activity entries separate from Reader Session and Mass Batch logs. Clear Table affects only the currently selected mode's Scanned tags and Barcode information data.
+- Review recent reader/API activity and clear the activity log from its card; keep its activity entries separate from Reader Session and Tag Initialization logs. Clear Table affects only the currently selected mode's Scanned tags and Barcode information data.
 
 ## Behavior
 
@@ -24,16 +26,16 @@ Provide a separate RFID reader workflow for displaying and writing four gate aut
 - **Export data** exports the current Read Only or Written table contents into one `.xlsx` workbook with separate **Scanned tags** and **Barcode information** worksheets. The Scanned tags worksheet contains the displayed TID, RFID Code, and authorization columns; the barcode worksheet contains the displayed 14 Oracle columns. Export data is unavailable when both tables are empty and remains independent of scanning, writes, and clearing.
 - **Written** continuously inventories tags while scanning is active. It processes each inventory record by its TID and EPC, skips a tag whose EPC suffix already equals the selected value, and selects each remaining tag with a full TID-bank mask before writing. It preserves the first 20 EPC characters and writes the current switch value into the final four characters. It clears the TID selection after each write so inventory can find the next records. Only confirmed successful EPC writes are added to the Written Scanned tags list; later inventory updates and switching modes do not clear these records. Successful writes are updated by TID/RFID Code if written again. Written barcode information is queried for those retained records.
 - Clear table clears only the currently selected mode's Scanned tags and Barcode information data. Read Only data is rebuilt by the next inventory response; Written data accumulates again only after another successful write.
-- A successful write is remembered for the TID, RFID Code, source EPC snapshot, and selected value during the page session to avoid repeating a write against stale inventory results. Confirmed EPC writes from Mass Batch invalidate this cache, so Gate Authorization reevaluates tags after initialization. Records without a usable TID are skipped and logged because the API cannot target them individually. A successful EPC write response adds or updates the tag in the Written list, even if clearing the TID selection subsequently fails.
+- A successful write is remembered for the TID, RFID Code, source EPC snapshot, and selected value during the page session to avoid repeating a write against stale inventory results. Confirmed EPC writes from Tag Initialization invalidate this cache, so Tag Authorization reevaluates tags after initialization. Records without a usable TID are skipped and logged because the API cannot target them individually. A successful EPC write response adds or updates the tag in the Written list, even if clearing the TID selection subsequently fails.
 - If an EPC write returns an error, scanning stops. Since a lost response can follow a successful physical write, the page does not automatically replay that write.
 - The page keeps a local scan count and current scan results. Scanning continues while the user switches to another page or closes the page tab; the Stop control remains available when the page is reopened. The scan stops only when the user selects Stop, disconnects the reader, or closes the application. Page navigation or closing its tab does not issue an implicit disconnect.
 - The shared Disconnect control stops all active workflow loops, waits for in-flight reader operations to finish, then calls the API with the shared connection ID.
 - An Activity Log card appears below the reader and inventory panels, using the shared layout and clear-log control. Clear Table removes tags and barcode rows for the selected mode without stopping active scanning. A later Read Only inventory response can repopulate its table; Written rows are added only after successful writes.
-- Gate Authorization, Mass Batch Initialize Tag, and Verification Tag have separate activity data stores; clearing one does not clear another. Reader connection activity is shared in the **Configurations** drawer.
+- Tag Authorization, Tag Initialization, and Tag Verification have separate activity data stores; clearing one does not clear another. Reader connection activity is shared in the **Configurations** drawer.
 
 ## Acceptance criteria
 
-1. The Main Menu contains Gate Authorization Tag after Mass Batch Initialize Tag.
+1. The Main Menu contains Tag Authorization after Tag Initialization.
 2. All three reader workflows use the same app-wide reader session and connection ID; connecting or disconnecting from the Configurations drawer updates all of them.
 3. Switches are shown in the confirmed bottom-to-top order and produce `0010` when only Development Center is enabled.
 4. Read Only can scan and list valid EPCs as 20-hex RFID Code plus four-character suffix, without making write calls.
@@ -47,7 +49,7 @@ Provide a separate RFID reader workflow for displaying and writing four gate aut
 12. The tuning card loads the current enabled antenna selection on connection, permits choosing antennas 1–16, and applies the selection with optional persistence.
 13. Antenna controls are unavailable without an active reader connection and display status or API errors.
 14. The active shared session ID is shown in the **Configurations** drawer.
-15. Clearing the Gate Activity Log does not clear Reader Session or Mass Batch activity entries.
+15. Clearing the Tag Authorization Activity Log does not clear Reader Session or Tag Initialization activity entries.
 16. The RFID INVENTORY card provides separate Scanned tags and Barcode information data for Read Only and Written modes. Read Only shows only the latest scan; Written accumulates only successful EPC writes and retains them across scans and mode switches until that mode's table is cleared. Clearing one mode leaves the other unchanged. Each mode's barcode table has all 14 Oracle columns and translated heading/loading/error/empty states, querying distinct valid RFID codes through the authenticated, same-origin server endpoint with read-only Oracle access scoped to configured brand and factory. No Oracle credentials enter browser code.
 17. Failed or skipped writes never appear in the Written table; a confirmed successful EPC write adds or updates its corresponding row.
 18. Export data exports the current mode's displayed scanned tags and barcode information as separate worksheets in a single `.xlsx` workbook; it is disabled only when both datasets are empty and does not alter inventory state.
@@ -57,4 +59,4 @@ Provide a separate RFID reader workflow for displaying and writing four gate aut
 - Authorization state is held in the four browser switches and is not loaded from or saved to an external authorization database.
 - The server-side barcode query reads `DEV_BARNO` with a read-only Oracle account, parameterizes RFID-code values, scopes every lookup by `IDX_BRAND_NO` and `IDX_FACT_NO`, and caps its result set at 2,000 rows. The Oracle credentials and JDBC driver path remain server-side.
 - Barcode information comes from the Oracle service configured for the deployment; unavailable connections show an error state without logging scanned RFID codes or database credentials.
-- The app holds one shared reader connection for Mass Batch, Gate Authorization, and Verification Tag. The backend RFID service and upstream session remain process-local.
+- The app holds one shared reader connection for Tag Initialization, Tag Authorization, and Tag Verification. The backend RFID service and upstream session remain process-local.

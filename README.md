@@ -42,7 +42,7 @@ npm start
 
 Open `http://127.0.0.1:8080` and sign in through Keycloak. Use the **Configurations** gear control at the bottom-right of the main content card to enter the reader IP and port, then connect. The app uses the public Keycloak client with the Authorization Code flow and PKCE. The backend keeps the app session in an HTTP-only cookie. RFID API calls continue using the separate IAM service account; its access token and client secret are not sent to the browser.
 
-The sidebar has three placeholder entries under **Example Sections**; the implemented workflows are **Mass Batch Initialize Tag**, **Gate Authorization Tag**, and **Verification Tag** under **Main Menus**. The signed-in user menu provides Account, Theme, Language, Support contact, and Help. Choose English, Bahasa Indonesia, or Simplified Chinese under Language; the choice is saved in browser storage.
+The sidebar has three placeholder entries under **Example Sections**; the implemented workflows are **Tag Initialization**, **Tag Authorization**, and **Tag Verification** under **Main Menus**. The signed-in user menu provides Account, Theme, Language, Support contact, and Help. Choose English, Bahasa Indonesia, or Simplified Chinese under Language; the choice is saved in browser storage.
 
 For frontend development, run `npm run dev:build` in one terminal to rebuild the Vite bundle on source changes, and keep `npm start` running in another. Refresh the page at the backend URL to load each rebuilt bundle.
 
@@ -62,13 +62,12 @@ Automatic mode repeatedly reads inventory, selects each eligible tag by its TID,
 
 The app REST method allowlist is in `backend/services/rfid-api-client.mjs`; `docs/dependency/rfidapi.md` is a Windows UHF DLL manual, not the REST contract. For the exact supported methods and routes, consult the implementation and [application specification](specs/001-rfid-client-web/spec.md).
 
-Run the focused language test and production frontend build with:
+Build the production frontend bundle with:
 
 ```sh
-node --test frontend/js/composables/use-language.test.js
 npm run build
 ```
 
-The language test is currently the only checked-in test file; there is no `npm test` script.
+There are no checked-in test files or `npm test` script.
 
 See [`AGENTS.md`](AGENTS.md) for repository-specific coding instructions. For a Linux VM deployment and future update procedure using Docker Compose and host Nginx, follow [`docs/deployment/deploy-docker.md`](docs/deployment/deploy-docker.md).

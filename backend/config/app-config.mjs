@@ -51,7 +51,7 @@ export class AppConfig {
       dbPassword: process.env.DB_PASSWORD,
       barcodeBrandNo: process.env.IDX_BRAND_NO,
       barcodeFactNo: process.env.IDX_FACT_NO,
-      oracleBarcodeBridgeSource: resolve(projectRoot, 'backend', 'services', 'OracleBarcodeBridge.java'),
+      oracleBarcodeBridgeSource: resolve(projectRoot, 'backend', 'services', 'oracle-jdbc-bridge', 'OracleBarcodeBridge.java'),
       oracleBarcodeCompileDirectory: null
     });
     config.validate();

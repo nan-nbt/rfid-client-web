@@ -1,4 +1,6 @@
-# Verification Tag: As-Built Plan
+# Tag Verification: As-Built Plan
+
+Historical feature identifier: `005-tag-verification`.
 
 ## Architecture
 
@@ -6,10 +8,10 @@
 - `frontend/js/App.vue` registers the page, provides a dedicated API client/log, disables conflicting reader operations during verification, and drains the in-flight transaction before shared disconnect.
 - `frontend/js/features/verification-tag-state.js` independently handles exact barcode lookup results and a single inventory request so a failed Oracle lookup does not prevent inventory reading; it validates the single-tag response, selects a unique exact barcode row separately from EPC field validation for table highlighting, composes Stored EPC from valid fields, and compares it to Tag EPC.
 - `backend/services/oracle-barcode-lookup.mjs` validates the same-origin request and provides separate exact-barcode and RFID-Code lookup paths over the same authenticated Oracle bridge.
-- `backend/services/OracleBarcodeBridge.java` binds the selected lookup value, brand, and factory with prepared statements in the existing read-only database connection.
+- `backend/services/oracle-jdbc-bridge/OracleBarcodeBridge.java` binds the selected lookup value, brand, and factory with prepared statements in the existing read-only database connection.
 - Oracle credentials and RFID service tokens remain server-side.
 - `frontend/js/composables/use-language.js` supplies English, Indonesian and Simplified Chinese labels.
-- `frontend/styles.css` styles the single-card barcode entry, EPC comparison, result status and barcode information table using existing design tokens and Gate Authorization table conventions, including the shared row-count label and outlined tag icon.
+- `frontend/styles.css` styles the single-card barcode entry, EPC comparison, result status and barcode information table using existing design tokens and Tag Authorization table conventions, including the shared row-count label and outlined tag icon.
 
 ## Verification rule
 

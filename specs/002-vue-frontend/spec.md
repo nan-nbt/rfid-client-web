@@ -11,7 +11,7 @@ Replace the hand-wired browser UI with a component-based frontend framework whil
 - Keep the Node backend and server-side RFID service-account flow unchanged.
 - Keep browser source separate from generated production assets so the backend serves only the built frontend.
 
-The implementation now also includes Gate Authorization Tag and Verification Tag, the shared reader configuration/activity panel, and independently scoped server-side Oracle barcode lookup. See the project as-built specification for current full application behavior; the acceptance criteria below record the Vue migration outcome. The retained test coverage includes only the shared language composable; there are no dedicated Vue component or workflow tests.
+The implementation now also includes Tag Authorization and Tag Verification, the shared reader configuration/activity panel, and independently scoped server-side Oracle barcode lookup. See the project as-built specification for current full application behavior; the acceptance criteria below record the Vue migration outcome. The retained test coverage includes only the shared language composable; there are no dedicated Vue component or workflow tests.
 
 - The frontend is built from Vue components using a supported Vite build.
 - Existing reader and account flows remain represented in focused components and composables.

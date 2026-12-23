@@ -12,7 +12,7 @@
 - `APP_BASE_PATH` configures backend route normalization and the Vite asset/API base. The current deployment uses `/rfid-client-web/` behind the existing HTTPS virtual host; the public hostname's root route remains owned by its existing app.
 - The frontend builder receives the private registry `.npmrc` only through a BuildKit secret mount; `.npmrc` is excluded from the build context.
 - Nginx runs on the VM, serves HTTPS with the organization certificate, and proxies to the loopback-published container port.
-- The application image contains OpenJDK 21 but no Oracle JDBC driver. The runtime bridge compiles `OracleBarcodeBridge.java` into a temporary directory and uses the read-only-mounted host JAR for connections.
+- The application image contains OpenJDK 21 but no Oracle JDBC driver. The runtime bridge compiles `backend/services/oracle-jdbc-bridge/OracleBarcodeBridge.java` into a temporary directory and uses the read-only-mounted host JAR for connections.
 
 ## Delivery and validation
 

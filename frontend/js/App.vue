@@ -14,9 +14,9 @@ const pages = [
   { id: 'example-1', title: 'Example Menu #1', icon: '1', group: 'configuration' },
   { id: 'example-2', title: 'Example Menu #2', icon: '2', group: 'configuration' },
   { id: 'example-3', title: 'Example Menu #3', icon: '3', group: 'configuration' },
-  { id: 'mass-batch', title: 'Mass Batch Initialize Tag', icon: '', group: 'main' },
-  { id: 'gate-authorization', title: 'Gate Authorization Tag', icon: '', group: 'main' },
-  { id: 'verification-tag', title: 'Verification Tag', icon: '', group: 'main' }
+  { id: 'mass-batch', title: 'Tag Initialization', icon: '', group: 'main' },
+  { id: 'gate-authorization', title: 'Tag Authorization', icon: '', group: 'main' },
+  { id: 'verification-tag', title: 'Tag Verification', icon: '', group: 'main' }
 ];
 
 const activePageId = ref('');
@@ -191,9 +191,9 @@ async function prepareReaderDisconnect() {
             <p>{{ translate('Sign in, connect a TCP RFID reader from the Configuration control, then choose a tag workflow. Reader configuration is shared across pages; each page keeps its own activity log.') }}</p>
             <div class="overview-features">
               <article><span class="overview-icon">01</span><div><h2>{{ translate('Shared reader configuration') }}</h2><p>{{ translate('Set the reader IP, port, and RF power once. The same connection is available to both workflows.') }}</p></div></article>
-              <article><span class="overview-icon">02</span><div><h2>{{ translate('Mass Batch Initialize Tag') }}</h2><p>{{ translate('Automatically initialize eligible tags with a zero EPC, or manually read, select, and write tags.') }}</p></div></article>
-              <article><span class="overview-icon">03</span><div><h2>{{ translate('Gate Authorization Tag') }}</h2><p>{{ translate('Set four gate permissions, read inventory without writing, or write the selected authorization value to each detected tag.') }}</p></div></article>
-              <article><span class="overview-icon">04</span><div><h2>{{ translate('Verification Tag') }}</h2><p>{{ translate('Scan a barcode, present one tag, and compare its EPC with Oracle RFID Code + DEM.') }}</p></div></article>
+              <article><span class="overview-icon">02</span><div><h2>{{ translate('Tag Initialization') }}</h2><p>{{ translate('Automatically initialize eligible tags with a zero EPC, or manually read, select, and write tags.') }}</p></div></article>
+              <article><span class="overview-icon">03</span><div><h2>{{ translate('Tag Authorization') }}</h2><p>{{ translate('Set four gate permissions, read inventory without writing, or write the selected authorization value to each detected tag.') }}</p></div></article>
+              <article><span class="overview-icon">04</span><div><h2>{{ translate('Tag Verification') }}</h2><p>{{ translate('Scan a barcode, present one tag, and compare its EPC with Oracle RFID Code + DEM.') }}</p></div></article>
             </div>
           </div>
         </section>

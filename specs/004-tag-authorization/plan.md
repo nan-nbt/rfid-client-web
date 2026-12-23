@@ -1,9 +1,11 @@
-# Gate Authorization Tag: As-Built Plan
+# Tag Authorization: As-Built Plan
+
+Historical feature identifier: `004-tag-authorization`.
 
 ## Architecture
 
 - `frontend/js/components/ReaderSession.vue` renders separate READER SESSION and READER TUNNING cards in the drawer opened by the bottom-right **Configurations** control; the tuning card is below the connection card. Tuning loads current RF power and enabled antennas on connect and exposes GET/POST operations for both settings on the active connection. It persists the shared session ID, address, and port for the current tab; its pre-disconnect callback stops and drains page operations first.
-- The three implemented workflows—Mass Batch, Gate Authorization, and Verification Tag—share the same reader session and connection ID.
+- The three implemented workflows—Tag Initialization, Tag Authorization, and Tag Verification—share the same reader session and connection ID.
 - `frontend/js/App.vue` composes the page with shared reader configuration, API request wiring, and activity log functions.
 - The page uses existing same-origin RFID API proxy operations. No backend endpoint or upstream RFID API contract change is required.
 - The page composes the shared `ActivityLog.vue` card and clear-log action; the inventory card has separate **Export data** and Clear table controls. Export data creates a dependency-free `.xlsx` workbook with Scanned tags and Barcode information sheets from the currently selected mode's displayed rows.
@@ -12,12 +14,12 @@
 - `frontend/js/composables/use-api-client.js` directs barcode-information requests to the authenticated app route while preserving the existing RFID API request path.
 - `backend/http/app-server.mjs` protects `/api/barcode-information` with the existing app session and dispatches it to the barcode controller. The controller requires a same-origin GET and validates 20-hex codes.
 - `backend/services/oracle-barcode-lookup.mjs` compiles and manages the server-side Java JDBC process, limiting each bridge request to 500 codes and never logging SQL parameters or stderr details.
-- `backend/services/OracleBarcodeBridge.java` uses prepared-statement parameters, read-only JDBC access, configured brand/factory filters, and a 2,000-row response cap. Oracle values never enter browser configuration.
+- `backend/services/oracle-jdbc-bridge/OracleBarcodeBridge.java` uses prepared-statement parameters, read-only JDBC access, configured brand/factory filters, and a 2,000-row response cap. Oracle values never enter browser configuration.
 - Docker installs the Java toolchain at image build time and mounts `DB_JDBC_DRIVER_JAR` read-only from the deployment host; neither `.env` nor the JAR is copied into the image.
-- App supplies a separate `useApiClient()` instance to Gate Authorization, Reader Session, Mass Batch, and Verification Tag so their activity entries and clear actions remain isolated.
+- App supplies a separate `useApiClient()` instance to Tag Authorization, Reader Session, Tag Initialization, and Tag Verification so their activity entries and clear actions remain isolated.
 - `frontend/styles.css` supplies responsive layout and switch styling consistent with the existing application.
 
-- Reader connection, RF power, and antenna controls are shared across Mass Batch, Gate Authorization, and Verification Tag.
+- Reader connection, RF power, and antenna controls are shared across Tag Initialization, Tag Authorization, and Tag Verification.
 
 - Inventory EPCs are accepted when they contain exactly 24 hexadecimal characters.
 - The first 20 hexadecimal characters are displayed as RFID Code and preserved by writes.
