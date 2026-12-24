@@ -151,7 +151,6 @@ export class AuthController {
   }
 
   writeSignInError(res) {
-    res.writeHead(401, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' });
-    res.end(`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sign-in failed</title><body><main><h1>Sign-in failed</h1><p>Keycloak sign-in could not be completed.</p><a href="${this.config.basePath}auth/login">Try again</a></main></body></html>`);
+    this.redirect(res, `${this.config.basePath}?authError=1`);
   }
 }

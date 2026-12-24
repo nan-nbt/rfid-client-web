@@ -66,6 +66,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .login-brand strong { font-size: 17px; font-weight: 650; }
 .login-content { padding: 30px 28px 26px; }
 .login-eyebrow { margin: 0 0 8px; color: #2b63dc; font-size: 11px; font-weight: 750; letter-spacing: 1.3px; text-transform: uppercase; }
+.login-error-eyebrow { color: #bd3d49; }
 .login-content h1 { margin: 0; color: #1c2837; font-size: 32px; font-weight: 650; letter-spacing: -.7px; }
 .login-description { margin: 10px 0 14px; color: #728091; font-size: 14px; line-height: 1.7; }
 .login-divider { position: relative; display: flex; min-height: 24px; align-items: center; justify-content: center; margin: 0 0 18px; color: #6482b2; }

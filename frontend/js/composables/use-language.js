@@ -17,6 +17,7 @@ if (typeof document !== 'undefined') document.documentElement.lang = language.va
 
 const translations = {
   id: {
+    'Authentication issue': 'Masalah autentikasi', 'Sign-in failed': 'Proses masuk gagal', 'Keycloak sign-in could not be completed. Please try again to continue securely.': 'Proses masuk Keycloak tidak dapat diselesaikan. Silakan coba lagi untuk melanjutkan dengan aman.', 'Try again': 'Coba lagi',
     'Application navigation': 'Navigasi aplikasi', 'Tag Initialization home': 'Beranda Inisialisasi Tag',
     'Main menu': 'Menu utama', 'Example Sections': 'Bagian Contoh', 'Main Menus': 'Menu Utama', 'RFID API client': 'Klien RFID API',
     'Show navigation': 'Tampilkan navigasi', 'Hide navigation': 'Sembunyikan navigasi', 'Open menu pages': 'Halaman menu terbuka',
@@ -75,6 +76,7 @@ const translations = {
     'PCCUID': 'PCCUID', 'Username': 'Nama Pengguna', 'Fullname': 'Nama Lengkap', 'Employee Type': 'Jenis Karyawan', 'Not provided by IAM': 'Tidak disediakan oleh IAM'
   },
   zh: {
+    'Authentication issue': '身份验证问题', 'Sign-in failed': '登录失败', 'Keycloak sign-in could not be completed. Please try again to continue securely.': '无法完成 Keycloak 登录。请重试以继续安全访问。', 'Try again': '重试',
     'Welcome back': '欢迎回来', 'Secure access': '安全访问', 'Sign in with IAM': '使用 IAM 登录', 'Sign in with your company account to access RFID reader tools and tag workflows.': '使用您的公司账户登录以访问 RFID 读写器工具和标签工作流。', 'Your sign-in is securely handled by IAM.': '您的登录由 IAM 安全处理。', 'Authorized company users only': '仅限获授权的公司用户', 'Login preferences': '登录偏好设置', 'Tag Initialization home': '标签初始化主页', 'Main menu': '主菜单', 'Example Sections': '示例部分', 'Main Menus': '主菜单', 'RFID API client': 'RFID API 客户端',
     'Show navigation': '显示导航', 'Hide navigation': '隐藏导航', 'Open menu pages': '打开的菜单页面', 'RFID PLATFORM': 'RFID 平台',
     'Sign in, connect a TCP RFID reader from the Configuration control, then choose a tag workflow. Reader configuration is shared across pages; each page keeps its own activity log.': '登录后，通过配置控件连接 TCP RFID 读写器，然后选择标签工作流。读写器配置在所有页面间共享；每个页面都有独立的活动日志。',

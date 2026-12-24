@@ -24,3 +24,10 @@
 
 - [x] Show the left-aligned IAM security note below the sign-in button with balanced spacing; show the app name, repository creation year (2026), and copyright symbol in the footer.
 - [x] Verify focused login-page tests, backend tests, production build, and locally served login page.
+
+## Frontend sign-in error page
+
+- [x] Add a localized Vue sign-in error component using shared login-page styling and retry URL.
+- [x] Redirect backend sign-in failures to the public frontend error view without emitting HTML from the backend.
+- [x] Preserve APP_BASE_PATH behavior and verify redirect, frontend entry handling, backend tests, and production build.
+- [x] Update the as-built specification and plan for the error route.

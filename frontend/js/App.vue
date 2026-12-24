@@ -8,6 +8,7 @@ import ActivityLog from './components/ActivityLog.vue';
 import SidebarNavigation from './components/SidebarNavigation.vue';
 import UserMenu from './components/UserMenu.vue';
 import LoginPage from './components/LoginPage.vue';
+import SignInErrorPage from './components/SignInErrorPage.vue';
 import { useApiClient } from './composables/use-api-client.js';
 import { language, translate } from './composables/use-language.js';
 
@@ -20,6 +21,7 @@ const pages = [
   { id: 'verification-tag', title: 'Tag Verification', icon: '', group: 'main' }
 ];
 
+const isSignInError = ref(new URLSearchParams(window.location.search).has('authError'));
 const isAuthenticated = ref(null);
 const activePageId = ref('');
 const openPageIds = ref([]);
@@ -65,6 +67,7 @@ watch([activePageId, language], ([id]) => {
 });
 
 onMounted(async () => {
+  if (isSignInError.value) return;
   try {
     const response = await fetch(`${import.meta.env.BASE_URL}auth/me`, { headers: { Accept: 'application/json' } });
     isAuthenticated.value = response.ok;
@@ -156,7 +159,8 @@ async function prepareReaderDisconnect() {
 </script>
 
 <template>
-  <LoginPage v-if="isAuthenticated === false" />
+  <SignInErrorPage v-if="isSignInError" />
+  <LoginPage v-else-if="isAuthenticated === false" />
   <div v-else-if="isAuthenticated" class="app-layout" :class="{ 'sidebar-hidden': sidebarHidden }">
     <SidebarNavigation :pages="pages" :active-page-id="activePageId" :inert="sidebarHidden" @open-page="openPage" />
 
