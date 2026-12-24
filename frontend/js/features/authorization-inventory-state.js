@@ -6,9 +6,9 @@ export function createModeInventory() {
   return { readOnly: createModeState(), written: createModeState() };
 }
 
-export function recordReadOnlyInventory(inventory, tags) {
+export function recordReadOnlyInventory(inventory, tags, scannedAt = new Date().toISOString()) {
   const previousCodes = barcodeCodesForMode(inventory, 'readOnly').join(',');
-  inventory.readOnly.tags = [...tags];
+  inventory.readOnly.tags = tags.map((tag) => ({ ...tag, scannedAt }));
   inventory.readOnly.hasScanned = true;
   const currentCodes = barcodeCodesForMode(inventory, 'readOnly').join(',');
   if (previousCodes !== currentCodes) {
@@ -19,11 +19,12 @@ export function recordReadOnlyInventory(inventory, tags) {
   }
 }
 
-export function recordSuccessfulWrite(inventory, record, targetSuffix) {
+export function recordSuccessfulWrite(inventory, record, targetSuffix, scannedAt = record.scannedAt ?? new Date().toISOString()) {
   const writtenTag = {
     ...record,
     epc: `${record.code}${targetSuffix}`,
-    authorization: targetSuffix
+    authorization: targetSuffix,
+    scannedAt
   };
   const previousCodes = barcodeCodesForMode(inventory, 'written').join(',');
   const existingIndex = inventory.written.tags.findIndex((tag) => tag.identity === record.identity);

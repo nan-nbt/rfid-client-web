@@ -4,6 +4,7 @@ import { formatBarcodeCell } from '../features/barcode-display.js';
 import { computed, onBeforeUnmount, reactive, watch } from 'vue';
 import ActivityLog from './ActivityLog.vue';
 import { createInventoryWorkbook } from '../features/inventory-workbook.js';
+import { createScannedTagsSheet, tagParts } from '../features/authorization-scanned-tags.js';
 import { performAuthorizationWrite, processWrittenInventory, scheduleNextWrittenPoll } from '../features/authorization-written-scan.js';
 import { createNoTagsTransitionTracker, recordContinuousInventory } from '../features/no-tags-activity.js';
 import { getInventoryTags } from '../features/inventory-response.js';
@@ -71,13 +72,6 @@ watch(() => state.busy, (busy) => emit('reader-busy', busy), { immediate: true }
 watch(() => state.running, (running) => emit('reader-auto-state', running), { immediate: true });
 watch(() => props.externalEpcWriteRevision, () => state.writtenSuffixByTag.clear());
 
-function tagParts(tag) {
-  const epc = typeof tag?.epc === 'string' ? tag.epc.replace(/\s/g, '').toUpperCase() : '';
-  if (!/^[0-9A-F]{24}$/.test(epc)) return null;
-  const tid = typeof tag?.tid === 'string' ? tag.tid.replace(/\s/g, '').toUpperCase() : '';
-  return { tid, epc, code: epc.slice(0, 20), authorization: epc.slice(-4), identity: `${tid}:${epc.slice(0, 20)}` };
-}
-
 function activeModeKey() {
   return state.mode === 'read-only' ? 'readOnly' : 'written';
 }
@@ -139,7 +133,7 @@ async function writeAuthorization(record, targetSuffix) {
     recordActivity: props.recordActivity,
     onSuccess: () => {
       state.writtenSuffixByTag.set(`${record.identity}:${record.epc}`, targetSuffix);
-      recordSuccessfulWrite(state.inventoryByMode, record, targetSuffix);
+      recordSuccessfulWrite(state.inventoryByMode, record, targetSuffix, new Date().toISOString());
       props.recordActivity({ kind: 'SUCCESS', detail: `Authorization ${targetSuffix} written to tag TID ${record.tid} · RFID Code ${record.code}`, success: true });
     }
   });
@@ -151,18 +145,22 @@ async function scan() {
   try {
     const result = await props.request('GET', 'inventory', { connectionId: props.connectionId });
     const tags = getInventoryTags(result);
+    const scannedAt = new Date().toISOString();
     const modeKey = activeModeKey();
     const noTagsMessage = state.mode === 'read-only'
       ? 'Tag Authorization (Read Only): No tags returned by this inventory scan.'
       : 'Tag Authorization (Written): No tags returned by this inventory scan.';
     recordContinuousInventory(noTagsByMode[modeKey], tags.length, props.recordActivity, noTagsMessage);
-    if (state.mode === 'read-only') recordReadOnlyInventory(state.inventoryByMode, tags);
+    if (state.mode === 'read-only') recordReadOnlyInventory(state.inventoryByMode, tags, scannedAt);
 
     if (state.mode === 'written') {
       await processWrittenInventory(tags, {
         isRunning: () => state.running,
         targetSuffix: authorization.value,
-        toRecord: tagParts,
+        toRecord: (tag) => {
+          const record = tagParts(tag);
+          return record ? { ...record, scannedAt } : null;
+        },
         wasWritten: (record, suffix) => state.writtenSuffixByTag.get(`${record.identity}:${record.epc}`) === suffix,
         hasUsableTid: (record) => /^(?:[0-9A-F]{2})+$/.test(record.tid),
         onUnselectable: (record) => {
@@ -213,11 +211,7 @@ function startReading() {
 
 function downloadInventory() {
   const workbook = createInventoryWorkbook([
-    {
-      name: 'Scanned tags',
-      headers: [translate('TID'), translate('RFID Code (20-hex)'), translate('Authorization (EPC last 4)')],
-      rows: displayedTags.value.map((tag) => [tag.tid || '—', tag.code, tag.authorization])
-    },
+    createScannedTagsSheet(displayedTags.value, translate),
     {
       name: 'Barcode information',
       headers: barcodeColumns.map((column) => translate(column.label)),
@@ -297,10 +291,10 @@ defineExpose({ prepareReaderDisconnect });
         </div>
         <div class="table-wrap gate-table-wrap">
           <table>
-            <thead><tr><th>TID</th><th>{{ translate('RFID Code (20-hex)') }}</th><th>{{ translate('Authorization (EPC last 4)') }}</th></tr></thead>
+            <thead><tr><th>{{ translate('TID') }}</th><th>{{ translate('RFID Code (20-hex)') }}</th><th>{{ translate('Authorization (EPC last 4)') }}</th><th>{{ translate('Timestamp') }}</th></tr></thead>
             <tbody>
               <tr v-for="(tag, index) in displayedTags" :key="`${tag.epc}:${index}`">
-                <td>{{ tag.tid || '—' }}</td><td>{{ tag.code }}</td><td>{{ tag.authorization }}</td>
+                <td>{{ tag.tid || '—' }}</td><td>{{ tag.code }}</td><td>{{ tag.authorization }}</td><td>{{ tag.scannedAt }}</td>
               </tr>
             </tbody>
           </table>
