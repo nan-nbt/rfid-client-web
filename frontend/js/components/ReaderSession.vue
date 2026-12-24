@@ -11,7 +11,7 @@ const props = defineProps({
   beforeDisconnect: { type: Function, default: null }
 });
 
-const emit = defineEmits(['update:connectionId', 'update:connectionState', 'disconnecting', 'operation-change', 'log']);
+const emit = defineEmits(['update:connectionId', 'update:connectionState', 'disconnecting', 'operation-change', 'activity']);
 
 const READER_SETTLE_MS = 2000;
 const readerIp = ref('');
@@ -70,7 +70,7 @@ async function loadPower() {
   } catch (error) {
     if (lastPowerConnectionId.value === connectionId) lastPowerConnectionId.value = '';
     powerStatus.value = `${translate('Could not read RF power:')} ${error.message}`;
-    emit('log', 'CLIENT', error.message, false);
+    emit('activity', { kind: 'CLIENT', detail: error.message, success: false });
   } finally {
     powerLoadBusy.value = false;
   }
@@ -90,7 +90,7 @@ async function loadAntennas() {
   } catch (error) {
     if (lastAntennaConnectionId === connectionId) lastAntennaConnectionId = '';
     antennaStatus.value = `${translate('Could not read antenna settings:')} ${error.message}`;
-    emit('log', 'CLIENT', error.message, false);
+    emit('activity', { kind: 'CLIENT', detail: error.message, success: false });
   } finally {
     antennaLoadBusy.value = false;
   }
@@ -143,11 +143,11 @@ async function connectReader(event) {
     emit('update:connectionId', connectionId);
     persistSession(connectionId);
     emit('update:connectionState', 'connected');
-    emit('log', 'INFO', `Connected to ${result?.data?.device_address || `${readerIp.value}:${readerPort.value}`}`);
+    emit('activity', { kind: 'INFO', detail: `Connected to ${result?.data?.device_address || `${readerIp.value}:${readerPort.value}`}` });
   } catch (error) {
     emit('update:connectionId', '');
     emit('update:connectionState', 'disconnected');
-    emit('log', 'CLIENT', error.message, false);
+    emit('activity', { kind: 'CLIENT', detail: error.message, success: false });
   } finally {
     connecting.value = false;
   }
@@ -172,10 +172,10 @@ async function disconnectReader() {
     powerStatus.value = translate('Connect a reader to change RF power.');
     antennaStatus.value = translate('Connect a reader to change antenna settings.');
     enabledAntennas.value = [];
-    emit('log', 'INFO', 'Reader disconnected.');
+    emit('activity', { kind: 'INFO', detail: 'Reader disconnected.' });
   } catch (error) {
     emit('update:connectionState', 'connected');
-    emit('log', 'CLIENT', error.message, false);
+    emit('activity', { kind: 'CLIENT', detail: error.message, success: false });
   } finally {
     disconnecting.value = false;
     busy.value = false;
@@ -209,7 +209,7 @@ async function applyAntennas() {
     antennaStatus.value = result?.data?.message || translate('Antenna settings applied.');
   } catch (error) {
     antennaStatus.value = `${translate('Could not update antenna settings:')} ${error.message}`;
-    emit('log', 'CLIENT', error.message, false);
+    emit('activity', { kind: 'CLIENT', detail: error.message, success: false });
   } finally {
     busy.value = false;
     emit('operation-change', false);
@@ -220,7 +220,7 @@ async function applyPower(event) {
   if (!event.currentTarget.reportValidity()) return;
   const power = Number(readerPower.value);
   if (!Number.isInteger(power) || power < 0 || power > 30) {
-    emit('log', 'CLIENT', 'RF power must be a whole number from 0 to 30.', false);
+    emit('activity', { kind: 'CLIENT', detail: 'RF power must be a whole number from 0 to 30.', success: false });
     return;
   }
 
@@ -236,7 +236,7 @@ async function applyPower(event) {
     powerStatus.value = result?.data?.message || `${translate('Reader power set to')} ${appliedPower}${save ? ` ${translate('and saved')}` : ''}.`;
   } catch (error) {
     powerStatus.value = `${translate('Could not update RF power:')} ${error.message}`;
-    emit('log', 'CLIENT', error.message, false);
+    emit('activity', { kind: 'CLIENT', detail: error.message, success: false });
   } finally {
     busy.value = false;
     emit('operation-change', false);

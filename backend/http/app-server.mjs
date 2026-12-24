@@ -1,13 +1,15 @@
 import { createServer } from 'node:http';
 import { errorPayload, jsonResponse } from './http-helpers.mjs';
+import { createLogger } from '../services/logger.mjs';
 
 export class AppServer {
-  constructor(config, apiController, staticController, authController, barcodeController) {
+  constructor(config, apiController, staticController, authController, barcodeController, logger = createLogger()) {
     this.config = config;
     this.apiController = apiController;
     this.staticController = staticController;
     this.authController = authController;
     this.barcodeController = barcodeController;
+    this.logger = logger;
     this.server = createServer((req, res) => this.handle(req, res));
   }
 
@@ -41,7 +43,7 @@ export class AppServer {
       if (barcodeInformation) return await this.barcodeController.handle(req, res, routeUrl);
       await this.staticController.handle(req, res, routeUrl.pathname);
     } catch (error) {
-      console.error(`Request handling failed: ${error.message}`);
+      this.logger.error(`Request handling failed: ${error.message}`);
       if (!res.headersSent) jsonResponse(res, 500, { success: false, status_code: 500, message: 'Internal Server Error' });
       else res.end();
     }
@@ -59,7 +61,7 @@ export class AppServer {
 
   listen() {
     this.server.listen(this.config.port, this.config.host, () => {
-      console.log(`RFID Client Web listening on http://${this.config.host}:${this.config.port}`);
+      this.logger.info(`RFID Client Web listening on http://${this.config.host}:${this.config.port}`);
     });
     return this.server;
   }

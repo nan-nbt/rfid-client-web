@@ -15,7 +15,7 @@ const props = defineProps({
   readerSessionBusy: { type: Boolean, default: false },
   request: { type: Function, required: true },
   entries: { type: Array, required: true },
-  log: { type: Function, required: true },
+  recordActivity: { type: Function, required: true },
   clearLog: { type: Function, required: true }
 });
 
@@ -66,8 +66,8 @@ async function inventory(showInTable = false, { everyEmpty = false } = {}) {
   const noTagsMessage = showInTable
     ? 'Tag Initialization manual read: No tags matching the current inventory selection.'
     : 'Tag Initialization automatic scan: No tags returned by this inventory scan.';
-  if (!showInTable) recordContinuousInventory(noTags, tags.length, props.log, noTagsMessage);
-  else noTags.record(tags.length, props.log, noTagsMessage, { everyEmpty });
+  if (!showInTable) recordContinuousInventory(noTags, tags.length, props.recordActivity, noTagsMessage);
+  else noTags.record(tags.length, props.recordActivity, noTagsMessage, { everyEmpty });
   if (showInTable) {
     state.tags = tags;
     state.hasScanned = true;
@@ -95,7 +95,7 @@ async function initializeTag(record) {
     emit('epc-write');
     return true;
   } catch (error) {
-    props.log('CLIENT', error.message, '', false);
+    props.recordActivity({ kind: 'CLIENT', detail: error.message, success: false });
     return false;
   }
 }
@@ -104,7 +104,7 @@ function stopAutomatic(message = 'Automatic initialization stopped.') {
   state.auto = false;
   clearTimeout(state.timer);
   state.timer = null;
-  if (message) props.log('INFO', message);
+  if (message) props.recordActivity({ kind: 'INFO', detail: message });
 }
 
 async function prepareReaderDisconnect() {
@@ -129,7 +129,7 @@ async function automaticLoop() {
         const skippedKey = `${record.tid || 'no-tid'}:${compactHex(tag?.epc)}`;
         if (!state.skippedRecords.has(skippedKey)) {
           state.skippedRecords.add(skippedKey);
-          props.log('INFO', `Skipped tag: ${record.reason}.`);
+          props.recordActivity({ kind: 'INFO', detail: `Skipped tag: ${record.reason}.` });
         }
         continue;
       }
@@ -139,18 +139,18 @@ async function automaticLoop() {
       if (await initializeTag(record)) {
         state.processedRecords.add(record.key);
         state.initializedCount += 1;
-        props.log('SUCCESS', `Initialized TID ${record.tid} · EPC ${ZERO_EPC}`, '', true);
+        props.recordActivity({ kind: 'SUCCESS', detail: `Initialized TID ${record.tid} · EPC ${ZERO_EPC}`, success: true });
       }
     }
   } catch (error) {
     noTags.observeUnknown();
-    props.log('CLIENT', error.message, '', false);
+    props.recordActivity({ kind: 'CLIENT', detail: error.message, success: false });
   } finally {
     if (state.mask && props.connectionId) {
       try {
         await clearMask(2);
       } catch (error) {
-        props.log('CLIENT', `Could not clear automatic TID mask: ${error.message}`, '', false);
+        props.recordActivity({ kind: 'CLIENT', detail: `Could not clear automatic TID mask: ${error.message}`, success: false });
         stopAutomatic('Automatic initialization stopped because its TID mask could not be cleared.');
       }
     }
@@ -170,7 +170,7 @@ async function beginAutomatic() {
     try {
       await clearMask(state.mask.bank);
     } catch (error) {
-      props.log('CLIENT', error.message, '', false);
+      props.recordActivity({ kind: 'CLIENT', detail: error.message, success: false });
       state.busy = false;
       return;
     }
@@ -183,7 +183,7 @@ async function beginAutomatic() {
   state.skippedRecords.clear();
   noTags.reset();
   state.auto = true;
-  props.log('INFO', 'Automatic initialization started.');
+  props.recordActivity({ kind: 'INFO', detail: 'Automatic initialization started.' });
   automaticLoop();
 }
 
@@ -201,7 +201,7 @@ async function runManual(action) {
     await action();
   } catch (error) {
     noTags.observeUnknown();
-    props.log('CLIENT', error.message, '', false);
+    props.recordActivity({ kind: 'CLIENT', detail: error.message, success: false });
   } finally {
     state.busy = false;
   }
@@ -220,11 +220,11 @@ async function setMask() {
   const data = state.maskData.replace(/\s/g, '');
   const address = Number(state.maskAddress);
   if (!data || !/^(?:[0-9a-f]{2})+$/i.test(data)) {
-    props.log('CLIENT', 'Mask data must contain one or more complete hexadecimal bytes.', '', false);
+    props.recordActivity({ kind: 'CLIENT', detail: 'Mask data must contain one or more complete hexadecimal bytes.', success: false });
     return;
   }
   if (!Number.isInteger(address) || address < 0) {
-    props.log('CLIENT', 'Start address must be a non-negative byte offset.', '', false);
+    props.recordActivity({ kind: 'CLIENT', detail: 'Start address must be a non-negative byte offset.', success: false });
     return;
   }
 
@@ -248,7 +248,7 @@ async function removeMask() {
 async function writeEpc() {
   const epc = state.newEpc.replace(/\s/g, '').toUpperCase();
   if (!/^[0-9A-F]{24}$/.test(epc)) {
-    props.log('CLIENT', 'EPC must be exactly 24 hexadecimal characters (12 bytes).', '', false);
+    props.recordActivity({ kind: 'CLIENT', detail: 'EPC must be exactly 24 hexadecimal characters (12 bytes).', success: false });
     return;
   }
   await runManual(async () => {

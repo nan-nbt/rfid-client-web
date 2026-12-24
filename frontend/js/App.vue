@@ -41,10 +41,10 @@ const sidebarToggle = ref(null);
 const massBatchPageRef = ref(null);
 const gateAuthorizationPageRef = ref(null);
 const verificationTagPageRef = ref(null);
-const { entries: readerEntries, log: readerLog, clearLog: clearReaderLog, request: readerRequest } = useApiClient();
-const { entries: massBatchEntries, log: massBatchLog, clearLog: clearMassBatchLog, request: massBatchRequest } = useApiClient();
-const { entries: gateEntries, log: gateLog, clearLog: clearGateLog, request: gateRequest } = useApiClient();
-const { entries: verificationEntries, log: verificationLog, clearLog: clearVerificationLog, request: verificationRequest } = useApiClient();
+const { entries: readerEntries, record: readerRecord, clearLog: clearReaderLog, request: readerRequest } = useApiClient();
+const { entries: massBatchEntries, record: massBatchRecord, clearLog: clearMassBatchLog, request: massBatchRequest } = useApiClient();
+const { entries: gateEntries, record: gateRecord, clearLog: clearGateLog, request: gateRequest } = useApiClient();
+const { entries: verificationEntries, record: verificationRecord, clearLog: clearVerificationLog, request: verificationRequest } = useApiClient();
 
 const openedPages = computed(() => openPageIds.value
   .map((id) => pages.find((page) => page.id === id))
@@ -215,15 +215,15 @@ async function prepareReaderDisconnect() {
               :reader-session-busy="readerSessionBusy || gateBusy || gateReading || verificationBusy"
               :request="massBatchRequest"
               :entries="massBatchEntries"
-              :log="massBatchLog"
+              :record-activity="massBatchRecord"
               :clear-log="clearMassBatchLog"
               @reader-busy="massBatchBusy = $event"
               @reader-auto-state="massBatchAutomatic = $event"
               @epc-write="massBatchEpcWriteRevision += 1"
             />
           </template>
-          <GateAuthorizationPage v-else-if="page.id === 'gate-authorization'" ref="gateAuthorizationPageRef" :connection-id="connectionId" :reader-session-busy="readerSessionBusy || massBatchBusy || massBatchAutomatic || verificationBusy" :external-epc-write-revision="massBatchEpcWriteRevision" :entries="gateEntries" :request="gateRequest" :log="gateLog" :clear-log="clearGateLog" @reader-busy="gateBusy = $event" @reader-auto-state="gateReading = $event" />
-          <VerificationTagPage v-else-if="page.id === 'verification-tag'" ref="verificationTagPageRef" :connection-id="connectionId" :reader-session-busy="readerSessionBusy || massBatchBusy || massBatchAutomatic || gateBusy || gateReading" :entries="verificationEntries" :request="verificationRequest" :log="verificationLog" :clear-log="clearVerificationLog" @reader-busy="verificationBusy = $event" />
+          <GateAuthorizationPage v-else-if="page.id === 'gate-authorization'" ref="gateAuthorizationPageRef" :connection-id="connectionId" :reader-session-busy="readerSessionBusy || massBatchBusy || massBatchAutomatic || verificationBusy" :external-epc-write-revision="massBatchEpcWriteRevision" :entries="gateEntries" :request="gateRequest" :record-activity="gateRecord" :clear-log="clearGateLog" @reader-busy="gateBusy = $event" @reader-auto-state="gateReading = $event" />
+          <VerificationTagPage v-else-if="page.id === 'verification-tag'" ref="verificationTagPageRef" :connection-id="connectionId" :reader-session-busy="readerSessionBusy || massBatchBusy || massBatchAutomatic || gateBusy || gateReading" :entries="verificationEntries" :request="verificationRequest" :record-activity="verificationRecord" :clear-log="clearVerificationLog" @reader-busy="verificationBusy = $event" />
           <div v-else class="card placeholder-page-card">
             <p class="eyebrow">{{ translate('PLACEHOLDER PAGE') }}</p>
             <h2>{{ translate(page.title) }}</h2>
@@ -252,7 +252,7 @@ async function prepareReaderDisconnect() {
               :before-disconnect="prepareReaderDisconnect"
               @update:connection-state="connectionStatus = $event"
               @operation-change="readerSessionBusy = $event"
-              @log="readerLog"
+              @activity="readerRecord"
             />
             <ActivityLog :entries="readerEntries" @clear="clearReaderLog" />
             <p class="reader-activity-note"><span class="note-icon" aria-hidden="true">i</span><span>{{ translate('Reader connection activity is shared across pages.') }}</span></p>

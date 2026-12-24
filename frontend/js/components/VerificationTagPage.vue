@@ -10,7 +10,7 @@ const props = defineProps({
   readerSessionBusy: { type: Boolean, default: false },
   entries: { type: Array, required: true },
   request: { type: Function, required: true },
-  log: { type: Function, required: true },
+  recordActivity: { type: Function, required: true },
   clearLog: { type: Function, required: true }
 });
 const emit = defineEmits(['reader-busy']);
@@ -94,19 +94,19 @@ async function runVerification(barcode) {
     if (inventoryError) {
       state.verificationStatus = 'unverified';
       state.message = 'Could not read inventory for verification.';
-      props.log('CLIENT', 'Inventory request failed.', '', false);
+      props.recordActivity({ kind: 'CLIENT', detail: 'Inventory request failed.', success: false });
       return;
     }
     if (!tag) {
       state.verificationStatus = 'unverified';
       state.message = tagCount > 1 ? 'More than one tag was detected. Present one tag and try again.' : tagCount === 0 ? 'No tag was detected. Present one tag and try again.' : 'The scanned tag does not have a valid 24-character EPC.';
-      props.log('CLIENT', state.message, '', false);
+      props.recordActivity({ kind: 'CLIENT', detail: state.message, success: false });
       return;
     }
     if (barcodeError) {
       state.verificationStatus = 'unverified';
       state.message = 'Barcode information lookup failed.';
-      props.log('CLIENT', 'Barcode information lookup failed.', '', false);
+      props.recordActivity({ kind: 'CLIENT', detail: 'Barcode information lookup failed.', success: false });
       return;
     }
 
@@ -118,7 +118,7 @@ async function runVerification(barcode) {
         : state.barcodeRows.length === 1
           ? 'The selected database record does not contain a valid RFID Code and DEM value.'
           : 'No database record matched this barcode.';
-      props.log('CLIENT', state.message, '', false);
+      props.recordActivity({ kind: 'CLIENT', detail: state.message, success: false });
       return;
     }
 
@@ -127,12 +127,16 @@ async function runVerification(barcode) {
     state.message = state.verificationStatus === 'verified'
       ? 'The scanned EPC matches the barcode record.'
       : 'The scanned EPC does not match the barcode record.';
-    props.log(state.verificationStatus === 'verified' ? 'SUCCESS' : 'CLIENT', state.verificationStatus === 'verified' ? 'Tag verified successfully.' : 'Tag verification failed.', '', state.verificationStatus === 'verified');
+    props.recordActivity({
+      kind: state.verificationStatus === 'verified' ? 'SUCCESS' : 'CLIENT',
+      detail: state.verificationStatus === 'verified' ? 'Tag verified successfully.' : 'Tag verification failed.',
+      success: state.verificationStatus === 'verified'
+    });
   } catch (error) {
     state.verificationStatus = 'unverified';
     state.barcodeStatus = 'error';
     state.message = 'Verification could not be completed.';
-    props.log('CLIENT', 'Verification request failed.', '', false);
+    props.recordActivity({ kind: 'CLIENT', detail: 'Verification request failed.', success: false });
   }
 }
 

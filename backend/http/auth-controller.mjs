@@ -1,11 +1,13 @@
 import { randomBytes } from 'node:crypto';
 import { errorPayload, jsonResponse } from './http-helpers.mjs';
+import { createLogger } from '../services/logger.mjs';
 
 export class AuthController {
-  constructor(config, provider, sessionStore) {
+  constructor(config, provider, sessionStore, logger = createLogger()) {
     this.config = config;
     this.provider = provider;
     this.sessionStore = sessionStore;
+    this.logger = logger;
     this.cookieName = config.oidcCookieName;
   }
 
@@ -39,7 +41,7 @@ export class AuthController {
       this.appendCookie(res, this.transactionCookie(state, browserBinding));
       this.redirect(res, request.url);
     } catch (error) {
-      console.error(`Could not start Keycloak sign-in: ${error.message}`);
+      this.logger.error(`Could not start Keycloak sign-in: ${error.message}`);
       this.writeSignInError(res);
     }
   }
@@ -71,7 +73,7 @@ export class AuthController {
       res.setHeader('Set-Cookie', [this.sessionCookie(sessionId), clearBindingCookie]);
       this.redirect(res, this.config.basePath);
     } catch (error) {
-      console.error(`Keycloak sign-in failed: ${error.message}`);
+      this.logger.error(`Keycloak sign-in failed: ${error.message}`);
       this.writeSignInError(res);
     }
   }
@@ -96,7 +98,7 @@ export class AuthController {
       const logoutUrl = await this.provider.createLogoutUrl(session.idToken);
       this.redirect(res, logoutUrl);
     } catch (error) {
-      console.error(`Could not end the Keycloak session: ${error.message}`);
+      this.logger.error(`Could not end the Keycloak session: ${error.message}`);
       this.redirect(res, this.config.basePath);
     }
   }

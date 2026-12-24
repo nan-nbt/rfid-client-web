@@ -14,7 +14,7 @@ const props = defineProps({
   externalEpcWriteRevision: { type: Number, default: 0 },
   entries: { type: Array, required: true },
   request: { type: Function, required: true },
-  log: { type: Function, required: true },
+  recordActivity: { type: Function, required: true },
   clearLog: { type: Function, required: true }
 });
 const emit = defineEmits(['reader-busy', 'reader-auto-state']);
@@ -103,7 +103,7 @@ async function loadBarcodeInformation(codes, modeKey = activeModeKey()) {
     state.barcodeRetryTimers[modeKey] = setTimeout(() => {
       if (revision === barcodeRequestRevision[modeKey]) void loadBarcodeInformation(codes, modeKey);
     }, 5000);
-    props.log('CLIENT', `Barcode information lookup failed: ${error.message}`, '', false);
+    props.recordActivity({ kind: 'CLIENT', detail: `Barcode information lookup failed: ${error.message}`, success: false });
   }
 }
 
@@ -147,21 +147,21 @@ async function writeAuthorization(record, targetSuffix) {
     });
     state.writtenSuffixByTag.set(`${record.identity}:${record.epc}`, targetSuffix);
     recordSuccessfulWrite(state.inventoryByMode, record, targetSuffix);
-    props.log('SUCCESS', `Authorization ${targetSuffix} written to tag TID ${record.tid} · RFID Code ${record.code}`, '', true);
+    props.recordActivity({ kind: 'SUCCESS', detail: `Authorization ${targetSuffix} written to tag TID ${record.tid} · RFID Code ${record.code}`, success: true });
     completed = true;
   } catch (error) {
     stopReading();
     const detail = selected
       ? `Stopped after write error for TID ${record.tid} · RFID Code ${record.code}: ${error.message}`
       : `Could not select tag TID ${record.tid} for authorization write: ${error.message}`;
-    props.log('CLIENT', detail, '', false);
+    props.recordActivity({ kind: 'CLIENT', detail, success: false });
   } finally {
     if (selected) {
       try {
         await props.request('POST', 'unmask', { connectionId: props.connectionId, bank: 2 });
       } catch (error) {
         stopReading();
-        props.log('CLIENT', `Could not clear the TID selection for tag TID ${record.tid}: ${error.message}`, '', false);
+        props.recordActivity({ kind: 'CLIENT', detail: `Could not clear the TID selection for tag TID ${record.tid}: ${error.message}`, success: false });
         completed = false;
       }
     }
@@ -180,7 +180,7 @@ async function scan() {
     const noTagsMessage = state.mode === 'read-only'
       ? 'Tag Authorization (Read Only): No tags returned by this inventory scan.'
       : 'Tag Authorization (Written): No tags returned by this inventory scan.';
-    recordContinuousInventory(noTagsByMode[modeKey], tags.length, props.log, noTagsMessage);
+    recordContinuousInventory(noTagsByMode[modeKey], tags.length, props.recordActivity, noTagsMessage);
     if (state.mode === 'read-only') recordReadOnlyInventory(state.inventoryByMode, tags);
 
     if (state.mode === 'written') {
@@ -193,7 +193,7 @@ async function scan() {
         if (record.authorization === targetSuffix || state.writtenSuffixByTag.get(writeKey) === targetSuffix) continue;
         if (!/^(?:[0-9A-F]{2})+$/.test(record.tid)) {
           if (!state.unselectableTagKeys.has(record.identity)) {
-            props.log('CLIENT', `Skipped RFID Code ${record.code}: inventory did not return a usable TID for individual selection.`, '', false);
+            props.recordActivity({ kind: 'CLIENT', detail: `Skipped RFID Code ${record.code}: inventory did not return a usable TID for individual selection.`, success: false });
             state.unselectableTagKeys.add(record.identity);
           }
           continue;
@@ -205,7 +205,7 @@ async function scan() {
     }
   } catch (error) {
     noTagsByMode[activeModeKey()].observeUnknown();
-    props.log('CLIENT', error.message, '', false);
+    props.recordActivity({ kind: 'CLIENT', detail: error.message, success: false });
   } finally {
     state.busy = false;
     if (state.running) state.timer = setTimeout(runScan, 800);

@@ -2,7 +2,7 @@ export function createNoTagsTransitionTracker() {
   let previousCount = null;
 
   return {
-    record(tagCount, log, message = 'No tags detected in range.', { everyEmpty = false } = {}) {
+    record(tagCount, recordActivity, message = 'No tags detected in range.', { everyEmpty = false } = {}) {
       const count = Number.isFinite(tagCount) && tagCount >= 0 ? tagCount : null;
       if (count === null) {
         this.observeUnknown();
@@ -12,7 +12,7 @@ export function createNoTagsTransitionTracker() {
       const enteredEmptyState = count === 0 && previousCount !== 0;
       const shouldLog = count === 0 && (everyEmpty || enteredEmptyState);
       previousCount = count;
-      if (shouldLog) log('INFO', message);
+      if (shouldLog) recordActivity({ kind: 'INFO', detail: message });
       return shouldLog;
     },
     observeUnknown() {
@@ -24,6 +24,6 @@ export function createNoTagsTransitionTracker() {
   };
 }
 
-export function recordContinuousInventory(tracker, tagCount, log, message) {
-  return tracker.record(tagCount, log, message, { everyEmpty: true });
+export function recordContinuousInventory(tracker, tagCount, recordActivity, message) {
+  return tracker.record(tagCount, recordActivity, message, { everyEmpty: true });
 }

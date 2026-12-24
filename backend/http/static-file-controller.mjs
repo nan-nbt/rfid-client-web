@@ -2,6 +2,7 @@ import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { extname, isAbsolute, relative, resolve, sep } from 'node:path';
 import { errorPayload, jsonResponse } from './http-helpers.mjs';
+import { createLogger } from '../services/logger.mjs';
 
 const CONTENT_TYPES = new Map([
   ['.css', 'text/css; charset=utf-8'],
@@ -17,8 +18,9 @@ const CONTENT_TYPES = new Map([
 ]);
 
 export class StaticFileController {
-  constructor(frontendRoot) {
+  constructor(frontendRoot, logger = createLogger()) {
     this.frontendRoot = resolve(frontendRoot);
+    this.logger = logger;
     if (!existsSync(resolve(this.frontendRoot, 'index.html'))) {
       throw new Error('Built frontend files are missing. Run npm run build before starting the server.');
     }
@@ -48,7 +50,7 @@ export class StaticFileController {
       content = await readFile(filePath);
     } catch (error) {
       if (error.code === 'ENOENT' || error.code === 'ENOTDIR' || error.code === 'EISDIR') return this.notFound(res);
-      console.error(`Could not read frontend asset ${pathFromRoot}: ${error.message}`);
+      this.logger.error(`Could not read frontend asset ${pathFromRoot}: ${error.message}`);
       return jsonResponse(res, 500, errorPayload(500, 'Internal Server Error', 'Unable to load app asset.'));
     }
 

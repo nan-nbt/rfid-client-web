@@ -1,20 +1,15 @@
 import { ref } from 'vue';
+import { createActivityEntry, appendActivityEntry } from '../features/activity-log.js';
 
-const MAX_ACTIVITY_ENTRIES = 150;
+export function isSuccessfulResponse(response, payload) {
+  return Boolean(response.ok && payload && payload.success !== false);
+}
 
 export function useApiClient() {
   const entries = ref([]);
 
-  function log(kind, detail, duration = '', success = null) {
-    entries.value.unshift({
-      id: `${Date.now()}-${Math.random()}`,
-      time: new Date().toLocaleTimeString([], { hour12: false }),
-      kind,
-      detail,
-      duration,
-      success
-    });
-    entries.value.length = Math.min(entries.value.length, MAX_ACTIVITY_ENTRIES);
+  function record(entry) {
+    entries.value = appendActivityEntry(entries.value, createActivityEntry(entry));
   }
 
   function clearLog() {
@@ -44,19 +39,19 @@ export function useApiClient() {
       payload = await response.json();
     } catch (error) {
       const duration = `${Math.round(performance.now() - startedAt)} ms`;
-      log(`${method} ${endpoint}`, `${endpoint}: ${error.message || 'Network error'}`, duration, false);
+      record({ kind: `${method} ${endpoint}`, detail: `${endpoint}: ${error.message || 'Network error'}`, duration, success: false });
       throw new Error(`Could not reach the client server or RFID API. Check the app server and network. ${error.message || ''}`.trim());
     }
 
     const duration = `${Math.round(performance.now() - startedAt)} ms`;
-    const succeeded = response.ok && payload && payload.success !== false;
+    const succeeded = isSuccessfulResponse(response, payload);
     const message = payload?.error?.message || payload?.message || response.statusText || 'Request failed';
-    log(`${method} ${endpoint}`, `${response.status} · ${message}`, duration, succeeded);
+    record({ kind: `${method} ${endpoint}`, detail: `${response.status} · ${message}`, duration, success: succeeded });
 
     if (response.status === 401) window.location.assign(`${import.meta.env.BASE_URL}auth/login`);
     if (!succeeded) throw new Error(`${response.status}: ${message}`);
     return payload;
   }
 
-  return { entries, log, clearLog, request };
+  return { entries, record, clearLog, request };
 }
