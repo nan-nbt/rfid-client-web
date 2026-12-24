@@ -6,7 +6,8 @@
   "scripts": {
     "start": "node start.mjs",
     "build": "vite build",
-    "dev:build": "vite build --watch"
+    "dev:build": "vite build --watch",
+    "test": "node --test --test-concurrency=1 backend/tests/*.test.mjs frontend/tests/*.test.mjs"
   },
   "engines": {
     "node": ">=22.12"
@@ -16,6 +17,7 @@
   },
   "devDependencies": {
     "@vitejs/plugin-vue": "^6.1.1",
+    "happy-dom": "^21.0.4",
     "vite": "^8.4.1"
   }
 }
