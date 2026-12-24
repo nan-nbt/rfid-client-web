@@ -1,3 +1,5 @@
+import { getInventoryTags } from './inventory-response.js';
+
 const EPC_PATTERN = /^[0-9A-F]{24}$/;
 const RFID_CODE_PATTERN = /^[0-9A-F]{20}$/;
 
@@ -32,14 +34,14 @@ export async function readAndLookupSingleTag(request, connectionId, barcode, { o
   let inventoryError = null;
   try {
     const inventoryResult = await request('GET', 'inventory', { connectionId });
-    tags = Array.isArray(inventoryResult.data) ? inventoryResult.data : [];
+    tags = getInventoryTags(inventoryResult);
     tag = parseSingleTag(tags);
     if (tags.length !== 1) onTagRead({ epcs: tags.map((record) => compactHex(record?.epc)).filter(Boolean) });
     else onTagRead(tag || { epc: compactHex(tags[0]?.epc) });
   } catch (error) {
     inventoryError = error;
   }
-  return { tag, rows, tagCount: tags.length, barcodeError, inventoryError };
+  return { tag, rows, tagCount: inventoryError ? null : tags.length, barcodeError, inventoryError };
 }
 
 export function findUniqueBarcodeRow(rows, barcode) {

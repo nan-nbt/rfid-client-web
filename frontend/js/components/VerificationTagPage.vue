@@ -87,7 +87,7 @@ async function runVerification(barcode) {
         state.barcodeStatus = 'error';
       },
       onTagRead: (record) => {
-        state.tagEpc = record.epc || record.epcs.join(' · ');
+        state.tagEpc = record.epc || record.epcs?.join(' · ') || '';
         state.message = record.epcs?.length > 1 ? 'More than one tag was detected. Present one tag and try again.' : 'Reading one tag…';
       }
     });

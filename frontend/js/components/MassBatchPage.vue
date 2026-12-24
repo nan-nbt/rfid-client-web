@@ -2,6 +2,8 @@
 import { translate } from '../composables/use-language.js';
 import { computed, onBeforeUnmount, reactive, watch } from 'vue';
 import ActivityLog from './ActivityLog.vue';
+import { createNoTagsTransitionTracker, recordContinuousInventory } from '../features/no-tags-activity.js';
+import { getInventoryTags } from '../features/inventory-response.js';
 
 const ZERO_EPC = '000000000000000000000000';
 const DEFAULT_SCAN_CAPTION = 'Scan 0 · --:--:--';
@@ -40,6 +42,7 @@ const state = reactive({
 });
 
 const canInteractManually = computed(() => Boolean(props.connectionId) && !state.busy && !state.auto && !props.readerSessionBusy);
+const noTags = createNoTagsTransitionTracker();
 
 watch(() => state.busy, (busy) => emit('reader-busy', busy), { immediate: true });
 watch(() => state.auto, (automatic) => emit('reader-auto-state', automatic), { immediate: true });
@@ -56,10 +59,15 @@ function readTagRecord(tag) {
   return { tid, epc, key: `${tid}:${epc}` };
 }
 
-async function inventory(showInTable = false) {
+async function inventory(showInTable = false, { everyEmpty = false } = {}) {
   const result = await props.request('GET', 'inventory', { connectionId: props.connectionId });
-  const tags = Array.isArray(result.data) ? result.data : [];
+  const tags = getInventoryTags(result);
   state.inventoryCount = tags.length;
+  const noTagsMessage = showInTable
+    ? 'Tag Initialization manual read: No tags matching the current inventory selection.'
+    : 'Tag Initialization automatic scan: No tags returned by this inventory scan.';
+  if (!showInTable) recordContinuousInventory(noTags, tags.length, props.log, noTagsMessage);
+  else noTags.record(tags.length, props.log, noTagsMessage, { everyEmpty });
   if (showInTable) {
     state.tags = tags;
     state.hasScanned = true;
@@ -135,6 +143,7 @@ async function automaticLoop() {
       }
     }
   } catch (error) {
+    noTags.observeUnknown();
     props.log('CLIENT', error.message, '', false);
   } finally {
     if (state.mask && props.connectionId) {
@@ -172,6 +181,7 @@ async function beginAutomatic() {
 
   state.processedRecords.clear();
   state.skippedRecords.clear();
+  noTags.reset();
   state.auto = true;
   props.log('INFO', 'Automatic initialization started.');
   automaticLoop();
@@ -190,6 +200,7 @@ async function runManual(action) {
   try {
     await action();
   } catch (error) {
+    noTags.observeUnknown();
     props.log('CLIENT', error.message, '', false);
   } finally {
     state.busy = false;
@@ -197,7 +208,7 @@ async function runManual(action) {
 }
 
 async function readTags() {
-  await runManual(() => inventory(true));
+  await runManual(() => inventory(true, { everyEmpty: true }));
 }
 
 function clearManualTable() {

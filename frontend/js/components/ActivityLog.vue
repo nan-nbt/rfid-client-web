@@ -22,7 +22,7 @@ defineEmits(['clear']);
       <div v-for="entry in entries" :key="entry.id" class="log-entry">
         <span class="log-time">{{ entry.time }}</span>
         <span class="log-kind" :class="{ error: entry.success === false, success: entry.success === true }">{{ entry.kind }}</span>
-        <span class="log-detail" :title="entry.detail">{{ entry.detail }}</span>
+        <span class="log-detail" :title="translate(entry.detail)">{{ translate(entry.detail) }}</span>
         <span class="log-duration">{{ entry.duration }}</span>
       </div>
     </div>

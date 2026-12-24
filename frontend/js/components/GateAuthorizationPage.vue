@@ -4,6 +4,8 @@ import { formatBarcodeCell } from '../features/barcode-display.js';
 import { computed, onBeforeUnmount, reactive, watch } from 'vue';
 import ActivityLog from './ActivityLog.vue';
 import { createInventoryWorkbook } from '../features/inventory-workbook.js';
+import { createNoTagsTransitionTracker, recordContinuousInventory } from '../features/no-tags-activity.js';
+import { getInventoryTags } from '../features/inventory-response.js';
 import { barcodeCodesForMode, clearModeInventory, createModeInventory, markBarcodeLookupStarted, recordReadOnlyInventory, recordSuccessfulWrite, shouldLookupBarcodes } from '../features/gate-inventory-state.js';
 
 const props = defineProps({
@@ -62,6 +64,7 @@ const scannedRfidCodeSignature = computed(() => scannedRfidCodes.value.join(',')
 const displayedBarcodeRows = computed(() => activeInventory.value.barcodeRows);
 let barcodeRequestRevision = { readOnly: 0, written: 0 };
 let activeScan = null;
+const noTagsByMode = { readOnly: createNoTagsTransitionTracker(), written: createNoTagsTransitionTracker() };
 
 watch(() => state.busy, (busy) => emit('reader-busy', busy), { immediate: true });
 watch(() => state.running, (running) => emit('reader-auto-state', running), { immediate: true });
@@ -172,7 +175,12 @@ async function scan() {
   state.busy = true;
   try {
     const result = await props.request('GET', 'inventory', { connectionId: props.connectionId });
-    const tags = Array.isArray(result.data) ? result.data : [];
+    const tags = getInventoryTags(result);
+    const modeKey = activeModeKey();
+    const noTagsMessage = state.mode === 'read-only'
+      ? 'Tag Authorization (Read Only): No tags returned by this inventory scan.'
+      : 'Tag Authorization (Written): No tags returned by this inventory scan.';
+    recordContinuousInventory(noTagsByMode[modeKey], tags.length, props.log, noTagsMessage);
     if (state.mode === 'read-only') recordReadOnlyInventory(state.inventoryByMode, tags);
 
     if (state.mode === 'written') {
@@ -196,6 +204,7 @@ async function scan() {
       }
     }
   } catch (error) {
+    noTagsByMode[activeModeKey()].observeUnknown();
     props.log('CLIENT', error.message, '', false);
   } finally {
     state.busy = false;
@@ -214,6 +223,7 @@ function runScan() {
 
 function startReading() {
   if (!props.connectionId || state.busy || state.running || props.readerSessionBusy) return;
+  noTagsByMode[activeModeKey()].reset();
   state.running = true;
   runScan();
 }

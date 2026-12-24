@@ -23,7 +23,7 @@ Historical feature identifier: `005-tag-verification`.
 ## Reader behavior
 
 - Each explicit form submission queries the exact entered barcode, then issues exactly one `GET inventory` request even after an Oracle lookup failure; no timer, polling, continuous inventory, RFID write, or automatic inventory retry is used.
-- No tags, multiple tags, or invalid EPC produce Unverified; the successful barcode query result remains displayed, and no tag is selected for comparison. Reader inventory errors and barcode lookup errors have separate Unverified states.
+- No tags, multiple tags, or invalid EPC produce Unverified; the successful barcode query result remains displayed, and no tag is selected for comparison. Malformed inventory responses and request failures are treated as unknown inventory errors, not zero-tag results; inventory errors and barcode lookup errors have separate Unverified states.
 - Disconnect waits for the current verification to finish, consistent with the app's shared reader session behavior.
 
 ## Documentation
