@@ -155,16 +155,16 @@ The config loader supports simple `KEY=value` lines and single- or double-quoted
 | `frontend/js/features/activity-log.js` | Shared activity-entry validation, normalization, and newest-first bounded-list helpers. |
 | `frontend/tests/activity-log.test.js` | Focused tests for activity entries and isolated per-client logs. |
 | `frontend/js/composables/use-language.js` | Persisted interface language and translated frontend strings. |
-| `frontend/js/features/gate-inventory-state.js` | Independent Read Only/Written inventory and barcode lookup state for Tag Authorization. |
+| `frontend/js/features/authorization-inventory-state.js` | Independent Read Only/Written inventory and barcode lookup state for Tag Authorization. |
 | `frontend/js/features/barcode-display.js` | Safe display fallback for missing Oracle values. |
 | `frontend/js/features/inventory-workbook.js` | Dependency-free Excel workbook generation for Tag Authorization exports. |
 | `frontend/js/components/SidebarNavigation.vue` | Sidebar navigation and page selection. |
 | `frontend/js/components/UserMenu.vue` | Signed-in user menu, profile and contact dialogs, and theme preferences. |
 | `frontend/js/components/ReaderSession.vue` | Reader connection, disconnection, and RF power controls. |
-| `frontend/js/components/MassBatchPage.vue` | Tag Initialization: automatic initialization, manual inventory/mask/write tools, and activity log composition. |
-| `frontend/js/components/GateAuthorizationPage.vue` | Tag Authorization workflow using the app-wide reader connection, separate Read Only/Written inventory, and export controls. |
-| `frontend/js/components/VerificationTagPage.vue` | Tag Verification: single-tag barcode-to-EPC verification page with status and isolated activity log. |
-| `frontend/js/features/verification-tag-state.js` | Single-tag parsing, exact Oracle barcode row selection, EPC composition and equality check. |
+| `frontend/js/components/TagInitializationPage.vue` | Tag Initialization: automatic initialization, manual inventory/mask/write tools, and activity log composition. |
+| `frontend/js/components/TagAuthorizationPage.vue` | Tag Authorization workflow using the app-wide reader connection, separate Read Only/Written inventory, and export controls. |
+| `frontend/js/components/TagVerificationPage.vue` | Tag Verification: single-tag barcode-to-EPC verification page with status and isolated activity log. |
+| `frontend/js/features/tag-verification-state.js` | Single-tag parsing, exact Oracle barcode row selection, EPC composition and equality check. |
 | `frontend/js/components/ActivityLog.vue` | Reactive activity log rendering. |
 | `frontend/js/main.js` | Vue application entry point. |
 | `frontend/index.html` | Vite HTML entry point. |

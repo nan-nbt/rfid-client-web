@@ -4,10 +4,10 @@ import { formatBarcodeCell } from '../features/barcode-display.js';
 import { computed, onBeforeUnmount, reactive, watch } from 'vue';
 import ActivityLog from './ActivityLog.vue';
 import { createInventoryWorkbook } from '../features/inventory-workbook.js';
-import { performAuthorizationWrite, processWrittenInventory, scheduleNextWrittenPoll } from '../features/gate-written-scan.js';
+import { performAuthorizationWrite, processWrittenInventory, scheduleNextWrittenPoll } from '../features/authorization-written-scan.js';
 import { createNoTagsTransitionTracker, recordContinuousInventory } from '../features/no-tags-activity.js';
 import { getInventoryTags } from '../features/inventory-response.js';
-import { barcodeCodesForMode, clearModeInventory, createModeInventory, markBarcodeLookupStarted, recordReadOnlyInventory, recordSuccessfulWrite, shouldLookupBarcodes } from '../features/gate-inventory-state.js';
+import { barcodeCodesForMode, clearModeInventory, createModeInventory, markBarcodeLookupStarted, recordReadOnlyInventory, recordSuccessfulWrite, shouldLookupBarcodes } from '../features/authorization-inventory-state.js';
 
 const props = defineProps({
   connectionId: { type: String, default: '' },

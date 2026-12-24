@@ -3,7 +3,7 @@ import { computed, onBeforeUnmount, reactive } from 'vue';
 import { translate } from '../composables/use-language.js';
 import { formatBarcodeCell } from '../features/barcode-display.js';
 import ActivityLog from './ActivityLog.vue';
-import { compareEpcs, findBarcodeRecord, findUniqueBarcodeRow, readAndLookupSingleTag } from '../features/verification-tag-state.js';
+import { compareEpcs, findBarcodeRecord, findUniqueBarcodeRow, readAndLookupSingleTag } from '../features/tag-verification-state.js';
 
 const props = defineProps({
   connectionId: { type: String, default: '' },
