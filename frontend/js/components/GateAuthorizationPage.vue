@@ -170,6 +170,15 @@ async function scan() {
           props.recordActivity({ kind: 'CLIENT', detail: `Skipped RFID Code ${record.code}: inventory did not return a usable TID for individual selection.`, success: false });
           state.unselectableTagKeys.add(record.identity);
         },
+        onAlreadyAuthorized: (record, suffix) => {
+          props.recordActivity({
+            kind: 'INFO',
+            detail: translate('Written mode: Skipped tag TID {tid} · RFID Code {code}; it already has authorization {authorization}.')
+              .replace('{tid}', record.tid)
+              .replace('{code}', record.code)
+              .replace('{authorization}', suffix)
+          });
+        },
         writeTag: writeAuthorization
       });
     }

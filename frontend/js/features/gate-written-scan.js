@@ -65,17 +65,24 @@ export async function processWrittenInventory(tags, {
   wasWritten,
   hasUsableTid,
   onUnselectable,
+  onAlreadyAuthorized = () => {},
   writeTag
 }) {
   for (const tag of tags) {
     if (!isRunning()) return false;
     const record = toRecord(tag);
-    if (!record || record.authorization === targetSuffix || wasWritten(record, targetSuffix)) continue;
+    if (!record) continue;
+    if (record.authorization === targetSuffix) {
+      onAlreadyAuthorized(record, targetSuffix);
+      continue;
+    }
+    if (wasWritten(record, targetSuffix)) continue;
     if (!hasUsableTid(record)) {
       onUnselectable(record);
       continue;
     }
     if (!await writeTag(record, targetSuffix)) return false;
   }
+
   return true;
 }
