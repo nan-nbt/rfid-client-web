@@ -4,6 +4,7 @@ import { formatBarcodeCell } from '../features/barcode-display.js';
 import { computed, onBeforeUnmount, reactive, watch } from 'vue';
 import ActivityLog from './ActivityLog.vue';
 import { createInventoryWorkbook } from '../features/inventory-workbook.js';
+import { performAuthorizationWrite, processWrittenInventory, scheduleNextWrittenPoll } from '../features/gate-written-scan.js';
 import { createNoTagsTransitionTracker, recordContinuousInventory } from '../features/no-tags-activity.js';
 import { getInventoryTags } from '../features/inventory-response.js';
 import { barcodeCodesForMode, clearModeInventory, createModeInventory, markBarcodeLookupStarted, recordReadOnlyInventory, recordSuccessfulWrite, shouldLookupBarcodes } from '../features/gate-inventory-state.js';
@@ -129,45 +130,19 @@ async function prepareReaderDisconnect() {
 }
 
 async function writeAuthorization(record, targetSuffix) {
-  let selected = false;
-  let completed = false;
-
-  try {
-    await props.request('POST', 'mask', {
-      connectionId: props.connectionId,
-      bank: 2,
-      startAddress: 0,
-      data: record.tid
-    });
-    selected = true;
-
-    await props.request('POST', 'write', {
-      connectionId: props.connectionId,
-      epcCode: `${record.code}${targetSuffix}`
-    });
-    state.writtenSuffixByTag.set(`${record.identity}:${record.epc}`, targetSuffix);
-    recordSuccessfulWrite(state.inventoryByMode, record, targetSuffix);
-    props.recordActivity({ kind: 'SUCCESS', detail: `Authorization ${targetSuffix} written to tag TID ${record.tid} · RFID Code ${record.code}`, success: true });
-    completed = true;
-  } catch (error) {
-    stopReading();
-    const detail = selected
-      ? `Stopped after write error for TID ${record.tid} · RFID Code ${record.code}: ${error.message}`
-      : `Could not select tag TID ${record.tid} for authorization write: ${error.message}`;
-    props.recordActivity({ kind: 'CLIENT', detail, success: false });
-  } finally {
-    if (selected) {
-      try {
-        await props.request('POST', 'unmask', { connectionId: props.connectionId, bank: 2 });
-      } catch (error) {
-        stopReading();
-        props.recordActivity({ kind: 'CLIENT', detail: `Could not clear the TID selection for tag TID ${record.tid}: ${error.message}`, success: false });
-        completed = false;
-      }
+  return performAuthorizationWrite({
+    request: props.request,
+    connectionId: props.connectionId,
+    record,
+    targetSuffix,
+    stopReading,
+    recordActivity: props.recordActivity,
+    onSuccess: () => {
+      state.writtenSuffixByTag.set(`${record.identity}:${record.epc}`, targetSuffix);
+      recordSuccessfulWrite(state.inventoryByMode, record, targetSuffix);
+      props.recordActivity({ kind: 'SUCCESS', detail: `Authorization ${targetSuffix} written to tag TID ${record.tid} · RFID Code ${record.code}`, success: true });
     }
-  }
-
-  return completed;
+  });
 }
 
 async function scan() {
@@ -184,31 +159,30 @@ async function scan() {
     if (state.mode === 'read-only') recordReadOnlyInventory(state.inventoryByMode, tags);
 
     if (state.mode === 'written') {
-      const targetSuffix = authorization.value;
-      for (const tag of tags) {
-        if (!state.running) break;
-        const record = tagParts(tag);
-        if (!record) continue;
-        const writeKey = `${record.identity}:${record.epc}`;
-        if (record.authorization === targetSuffix || state.writtenSuffixByTag.get(writeKey) === targetSuffix) continue;
-        if (!/^(?:[0-9A-F]{2})+$/.test(record.tid)) {
-          if (!state.unselectableTagKeys.has(record.identity)) {
-            props.recordActivity({ kind: 'CLIENT', detail: `Skipped RFID Code ${record.code}: inventory did not return a usable TID for individual selection.`, success: false });
-            state.unselectableTagKeys.add(record.identity);
-          }
-          continue;
-        }
-
-        // Selecting by TID allows tags with matching EPCs to be addressed independently.
-        if (!await writeAuthorization(record, targetSuffix)) break;
-      }
+      await processWrittenInventory(tags, {
+        isRunning: () => state.running,
+        targetSuffix: authorization.value,
+        toRecord: tagParts,
+        wasWritten: (record, suffix) => state.writtenSuffixByTag.get(`${record.identity}:${record.epc}`) === suffix,
+        hasUsableTid: (record) => /^(?:[0-9A-F]{2})+$/.test(record.tid),
+        onUnselectable: (record) => {
+          if (state.unselectableTagKeys.has(record.identity)) return;
+          props.recordActivity({ kind: 'CLIENT', detail: `Skipped RFID Code ${record.code}: inventory did not return a usable TID for individual selection.`, success: false });
+          state.unselectableTagKeys.add(record.identity);
+        },
+        writeTag: writeAuthorization
+      });
     }
   } catch (error) {
     noTagsByMode[activeModeKey()].observeUnknown();
     props.recordActivity({ kind: 'CLIENT', detail: error.message, success: false });
   } finally {
     state.busy = false;
-    if (state.running) state.timer = setTimeout(runScan, 800);
+    scheduleNextWrittenPoll({
+      isRunning: () => state.running,
+      schedule: (poll) => { state.timer = setTimeout(poll, 800); },
+      poll: runScan
+    });
   }
 }
 

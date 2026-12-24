@@ -1,5 +1,6 @@
 import { ref } from 'vue';
 import { createActivityEntry, appendActivityEntry } from '../features/activity-log.js';
+import { createRfidResponseError } from '../features/rfid-write-failure.js';
 
 export function isSuccessfulResponse(response, payload) {
   return Boolean(response.ok && payload && payload.success !== false);
@@ -49,7 +50,7 @@ export function useApiClient() {
     record({ kind: `${method} ${endpoint}`, detail: `${response.status} · ${message}`, duration, success: succeeded });
 
     if (response.status === 401) window.location.assign(`${import.meta.env.BASE_URL}auth/login`);
-    if (!succeeded) throw new Error(`${response.status}: ${message}`);
+    if (!succeeded) throw createRfidResponseError(response, payload, message);
     return payload;
   }
 

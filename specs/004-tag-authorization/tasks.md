@@ -15,7 +15,7 @@ Historical feature identifier: `004-tag-authorization`.
 - [x] Give Reader Session, Tag Initialization, and Tag Authorization independent activity logs.
 - [x] Implement gate authorization switches, suffix mapping, read-only mode, and automatic written mode.
 - [x] Select each TID+EPC inventory record with a TID mask and clear the selector after each write so Written mode can process multiple tags.
-- [x] Prevent automatic replay after an EPC write error.
+- [x] Continue after confirmed EPC-write rejections and prevent replay when the write outcome is ambiguous.
 - [x] Update responsive styling and project as-built documentation.
 - [x] Build the frontend to validate Vue compilation.
 - [x] Add the Barcode Information table below Scanned tags with all 14 columns, three-language labels, and loading/error/empty states; connect scanned RFID codes to the authenticated, scoped, read-only Oracle barcode endpoint.

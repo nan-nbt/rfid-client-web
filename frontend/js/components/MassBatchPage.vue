@@ -4,6 +4,7 @@ import { computed, onBeforeUnmount, reactive, watch } from 'vue';
 import ActivityLog from './ActivityLog.vue';
 import { createNoTagsTransitionTracker, recordContinuousInventory } from '../features/no-tags-activity.js';
 import { getInventoryTags } from '../features/inventory-response.js';
+import { shouldContinueAfterRfidWriteError } from '../features/rfid-write-failure.js';
 
 const ZERO_EPC = '000000000000000000000000';
 const DEFAULT_SCAN_CAPTION = 'Scan 0 · --:--:--';
@@ -82,6 +83,8 @@ async function clearMask(bank) {
 }
 
 async function initializeTag(record) {
+  let selected = false;
+  let writeStarted = false;
   try {
     await props.request('POST', 'mask', {
       connectionId: props.connectionId,
@@ -89,12 +92,17 @@ async function initializeTag(record) {
       startAddress: 0,
       data: record.tid
     });
+    selected = true;
     state.mask = { bank: '2', data: record.tid };
     state.maskStatus = `Automatic TID selection · ${record.tid}`;
+    writeStarted = true;
     await props.request('POST', 'write', { connectionId: props.connectionId, epcCode: ZERO_EPC });
     emit('epc-write');
     return true;
   } catch (error) {
+    if (selected && writeStarted && !shouldContinueAfterRfidWriteError(error)) {
+      stopAutomatic('Automatic initialization stopped after an ambiguous write error.');
+    }
     props.recordActivity({ kind: 'CLIENT', detail: error.message, success: false });
     return false;
   }
