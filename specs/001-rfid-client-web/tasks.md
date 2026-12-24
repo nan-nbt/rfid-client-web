@@ -7,3 +7,20 @@
 - [x] Record the browser reader, manual tools, automatic initialization, theme, profile, and activity-log behavior.
 - [x] Inventory HTTP routes, environment configuration, and operational limitations.
 - [x] Link the vendor UHF DLL reference and repository maintenance guidance; distinguish it from the app's RFID REST interface.
+
+## Feature branch: IAM login page
+
+- [x] Add the signed-out IAM login page and link its button to the existing Keycloak sign-in flow.
+- [x] Serve the login shell and Vite assets without a session while keeping RFID and barcode API routes protected.
+- [x] Update the as-built specification and plan; verify the backend tests, frontend production build, and local signed-out HTTP flow.
+
+## Login page preferences refinement
+
+- [x] Use the existing app favicon in the login header.
+- [x] Add persisted System/Light/Dark and English/Bahasa Indonesia/Simplified Chinese selectors to the login screen and localize its copy.
+- [x] Verify focused login-page tests, backend routing tests, frontend production build, and served local login page.
+
+## Login page footer and sign-in note refinement
+
+- [x] Show the left-aligned IAM security note below the sign-in button with balanced spacing; show the app name, repository creation year (2026), and copyright symbol in the footer.
+- [x] Verify focused login-page tests, backend tests, production build, and locally served login page.

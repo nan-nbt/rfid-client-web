@@ -34,6 +34,9 @@ export class AppServer {
       if (!this.authController.getUser(req)) {
         if (apiMatch || barcodeInformation) return jsonResponse(res, 401, errorPayload(401, 'Unauthorized', 'Sign-in is required.'));
         if (req.method === 'GET' || req.method === 'HEAD') {
+          if (routeUrl.pathname === '/' || routeUrl.pathname === '/favicon.ico' || routeUrl.pathname.startsWith('/assets/')) {
+            return await this.staticController.handle(req, res, routeUrl.pathname);
+          }
           res.writeHead(302, { Location: `${this.config.basePath}auth/login`, 'Cache-Control': 'no-store' });
           return res.end();
         }

@@ -44,7 +44,7 @@ specs/001-rfid-client-web/              application spec, plan, and tasks
 5. A random opaque session ID is stored server-side and placed in an HTTP-only, `SameSite=Lax` cookie. The cookie is `Secure` when `OIDC_COOKIE_SECURE=true`.
 6. `{APP_BASE_PATH}auth/me` returns the user display name and profile claims to the signed-in browser. The profile dialog displays PCCUID, Username, Fullname, Email, and Employee Type when those claims are present.
 
-The OIDC client is public: no OIDC client secret is configured or sent. The local default redirect URI is `http://127.0.0.1:8080/`; a mounted deployment uses the matching public base path.
+The login page's **Sign in with IAM** button links to `{APP_BASE_PATH}auth/login`, which starts the existing Keycloak Authorization Code with PKCE flow. The frontend first checks `{APP_BASE_PATH}auth/me`; only a successful authenticated response displays the application workflows. When signed out, the backend serves only the login shell and its static assets publicly; RFID and barcode API routes continue to require an app session. The login page uses the same persisted System/Light/Dark theme and English/Bahasa Indonesia/Simplified Chinese language preferences as the signed-in interface. The preferences are displayed below the login card with compact, consistent spacing. Its favicon logo follows the signed-in home page's light/dark treatment, the IAM security note appears left-aligned below the sign-in button, and the footer displays the app name, repository creation year, copyright symbol, and build version. The login card uses balanced spacing between its header, copy, sign-in button, footer, and preference controls, including a more compact layout on mobile. The OIDC client is public: no OIDC client secret is configured or sent. The local default redirect URI is `http://127.0.0.1:8080/`; a mounted deployment uses the matching public base path.
 
 ### Sign-out
 
@@ -62,7 +62,7 @@ The RFID `connect` operation uses a fresh HTTP/TLS socket. It is not automatical
 
 | Route | Method | Authentication | Behavior |
 |---|---|---|---|
-| `{APP_BASE_PATH}` and frontend assets | `GET`, `HEAD` | App session | Serves the frontend with `no-store` caching. |
+| `{APP_BASE_PATH}` | `GET`, `HEAD` | Public login shell; app session for workflows | Serves the login page and its Vite assets without a session. After `/auth/me` confirms a session, serves the authenticated application. The RFID and barcode APIs remain session-protected. |
 | `{APP_BASE_PATH}auth/login` | `GET` | Public | Starts Keycloak login; supports `?prompt=login`. |
 | configured OIDC callback at `APP_BASE_PATH` | `GET` | Login transaction | Completes code exchange and creates the app session. |
 | `{APP_BASE_PATH}auth/me` | `GET` | App session | Returns the current user and profile claims. |
@@ -85,8 +85,8 @@ The visible workflow names are **Tag Initialization**, **Tag Authorization**, an
 - **Manual tools:** inventory read, one-EPC write, set mask, clear mask, and a Clear table control for the displayed inventory rows. The New EPC input accepts up to 24 characters and shows its live entered-character count; writes still require exactly 24 hexadecimal characters. Clearing the table does not stop an active inventory scan; later scan results can repopulate it. The vendor UHF DLL manual in `docs/dependency/rfidapi.md` is not a reference for the REST-service parameter offsets or REST request fields.
 - Each browser feature has its own Activity Log of recent API calls and browser-side results in reverse chronological order, up to 150 entries; clearing one log does not change the others. The shared activity recorder accepts `{ kind, detail, duration?, success? }` entries and normalizes them into timestamped display records; reader events and page events use the same structured shape. Backend operational diagnostics use a shared JSON-line logger with `info`, `warn`, and `error` methods; it does not log credentials or tokens. Empty inventory responses are also logged as no-tags-detected events: automatic polling and each Tag Authorization mode log on every empty inventory poll, while manual Tag Initialization reads log each empty result, and Tag Verification logs each zero-tag transaction; malformed inventory responses and failed inventory lookups are recorded as unknown errors, not zero-tag events. Tag Verification result descriptions do not include RFID EPC or Oracle result values. The repository maintains focused Node.js tests under `frontend/tests/` and `backend/tests/`; there is no top-level `npm test` script, so run the test files directly with `node --test`.
 - **Navigation:** the sidebar has three placeholder pages under **Example Sections** and three implemented workflows under **Main Menus**. Navigation sections can be independently collapsed or expanded; both start expanded. Workflow pages open as tabs and can be closed with keyboard controls.
-- **Theme:** System, Light, and Dark options; preference is stored in browser local storage when available.
-- **Language:** English, Bahasa Indonesia, and Simplified Chinese are selectable below Theme in the signed-in user menu. The selection is saved in browser local storage and applies to navigation, reader controls, workflows, help, and activity-log labels.
+- **Theme:** System, Light, and Dark options; preference is stored in browser local storage when available. The same selector is available on the signed-out login page.
+- **Language:** English, Bahasa Indonesia, and Simplified Chinese are selectable below Theme in the signed-in user menu. The selection is saved in browser local storage and applies to navigation, reader controls, workflows, help, and activity-log labels. The login page exposes the same saved language selector and localizes its sign-in text.
 - **Account:** reads the authenticated account data from `/auth/me` and renders the five supported fields in a dialog.
 - **Contact information and help:** the signed-in user menu includes Support contact and Help items below Theme. Support contact opens the contact details dialog; Help opens a quick-start dialog for reader setup, workflows, and activity logs.
 
@@ -150,7 +150,8 @@ The config loader supports simple `KEY=value` lines and single- or double-quoted
 | `backend/services/oracle-barcode-lookup.mjs` | Authenticated barcode/RFID-Code endpoint validation and Java/JDBC process lifecycle. |
 | `backend/services/oracle-jdbc-bridge/OracleBarcodeBridge.java` | Parameterized, read-only, brand/factory-scoped barcode or RFID-Code Oracle query and JSON bridge protocol. |
 | `vite.config.js` | Vue plugin, frontend root, production build output, and build-time app version injection. |
-| `frontend/js/App.vue` | Top-level page composition, navigation tabs, reader session state, and API client wiring. |
+| `frontend/js/App.vue` | Top-level page composition, login-session check, navigation tabs, reader session state, and API client wiring. |
+| `frontend/js/components/LoginPage.vue` | Signed-out IAM login page with a theme-aware app favicon, build version footer, and persistent theme/language selectors below the sign-in card; links to the existing Keycloak login endpoint. |
 | `frontend/js/composables/use-api-client.js` | Browser-to-backend requests and bounded activity state; App creates separate instances for Reader Session and each feature page. |
 | `frontend/js/features/activity-log.js` | Shared activity-entry validation, normalization, and newest-first bounded-list helpers. |
 | `frontend/tests/activity-log.test.js` | Focused tests for activity entries and isolated per-client logs. |

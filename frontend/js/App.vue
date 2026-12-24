@@ -7,6 +7,7 @@ import ReaderSession from './components/ReaderSession.vue';
 import ActivityLog from './components/ActivityLog.vue';
 import SidebarNavigation from './components/SidebarNavigation.vue';
 import UserMenu from './components/UserMenu.vue';
+import LoginPage from './components/LoginPage.vue';
 import { useApiClient } from './composables/use-api-client.js';
 import { language, translate } from './composables/use-language.js';
 
@@ -19,6 +20,7 @@ const pages = [
   { id: 'verification-tag', title: 'Tag Verification', icon: '', group: 'main' }
 ];
 
+const isAuthenticated = ref(null);
 const activePageId = ref('');
 const openPageIds = ref([]);
 const visitedPageIds = ref([]);
@@ -60,6 +62,15 @@ const readerConnectionLabel = computed(() => ({
 
 watch([activePageId, language], ([id]) => {
   document.title = translate(pages.find((page) => page.id === id)?.title || 'RFID Client Web');
+});
+
+onMounted(async () => {
+  try {
+    const response = await fetch(`${import.meta.env.BASE_URL}auth/me`, { headers: { Accept: 'application/json' } });
+    isAuthenticated.value = response.ok;
+  } catch {
+    isAuthenticated.value = false;
+  }
 });
 
 function closeReaderSettings(returnFocus = false) {
@@ -145,7 +156,8 @@ async function prepareReaderDisconnect() {
 </script>
 
 <template>
-  <div class="app-layout" :class="{ 'sidebar-hidden': sidebarHidden }">
+  <LoginPage v-if="isAuthenticated === false" />
+  <div v-else-if="isAuthenticated" class="app-layout" :class="{ 'sidebar-hidden': sidebarHidden }">
     <SidebarNavigation :pages="pages" :active-page-id="activePageId" :inert="sidebarHidden" @open-page="openPage" />
 
     <main class="shell" id="mainContent">

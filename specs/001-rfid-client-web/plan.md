@@ -14,6 +14,8 @@
 - `backend/http/` routes requests, handles auth and API responses, and serves the built frontend bundle with path containment.
 - `backend/services/` implements Keycloak OIDC, in-memory app sessions, RFID service-account token caching, RFID API calls, and the shared JSON-line operational logger.
 - `frontend/index.html` is the Vite entry; `frontend/styles.css` defines the shared design system; `frontend/js/` contains Vue components and composables; `frontend/dist/` contains generated assets served by Node.
+- The unauthenticated browser receives a dedicated IAM sign-in page and public Vite assets; the IAM button starts the existing Keycloak Authorization Code with PKCE flow at the configured base path. The frontend shows the RFID application only after `/auth/me` confirms the server-side session. RFID and barcode API routes remain protected by the app session.
+- `frontend/js/components/LoginPage.vue` renders the signed-out IAM sign-in screen with the existing app favicon and its theme-aware home-page color treatment, readable sign-in copy, a left-aligned IAM security note below the sign-in button, a footer showing the repository creation year with the app name and copyright symbol plus the build version, persistent theme and language selectors below the card, and balanced desktop/mobile spacing; `frontend/js/App.vue` checks `/auth/me` and switches between it and the authenticated workflows.
 - `frontend/js/components/ReaderSession.vue` provides separate READER SESSION and READER TUNNING cards in the animated drawer opened by the **Configurations** gear control at the bottom-right of the main content card, beside the global connection status. READER TUNNING waits two seconds for reader readiness, then reads current RF power and enabled antennas (1–16) sequentially to avoid concurrent reader commands, applies updated settings, and optionally saves them to the reader. The delay is a local compatibility choice based on the tested reader; its readiness timing is not guaranteed by the upstream API. The component also provides tab-scoped session restoration and a pre-disconnect cleanup hook for all three reader workflows.
 - `frontend/js/components/SidebarNavigation.vue` renders the sidebar sections as independently collapsible navigation groups, expanded by default; the three Example Sections entries are placeholders, while the three Main Menus entries are implemented workflows.
 - Tag Authorization inventory polling remains active while its page is hidden by navigation; the Stop control is available again when the page is reopened. Disconnect and page close stop the polling loop.
@@ -31,8 +33,8 @@
 
 ## Request boundaries
 
-1. The browser signs users in through the public Keycloak client using Authorization Code with PKCE.
-2. The backend validates the OIDC response and stores an opaque app session in an HTTP-only cookie.
+1. An unauthenticated browser receives the public login shell and Vite assets; its IAM button starts the Keycloak Authorization Code with PKCE flow.
+2. After login, the frontend checks `/auth/me`; the backend validates the OIDC response and stores an opaque app session in an HTTP-only cookie before the authenticated application is shown.
 3. Authenticated browser calls to `/api/uhf/{operation}` pass through the backend controller.
 4. The backend obtains a separate client-credentials token and sends the RFID request with that bearer token.
 5. Each browser feature uses its own API client instance, receives the RFID response envelope, and records request results in its independent activity log using the shared structured activity-entry contract. Backend operational diagnostics use the injected JSON-line logger.
