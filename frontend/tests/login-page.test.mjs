@@ -43,9 +43,9 @@ test('provides the same persistent theme and language choices as the signed-in m
   assert.match(loginPage, /<option value="id">Bahasa Indonesia<\/option>/);
   assert.match(loginPage, /<option value="zh">简体中文<\/option>/);
   assert.match(loginPage, /localStorage\.setItem\(themePreferenceKey, selectedTheme\.value\)/);
-  assert.match(css, /\.login-preferences\{grid-template-columns:1fr 1fr;gap:10px;display:grid\}/);
+  assert.match(css, /\.login-preferences\{[^}]*position:fixed/);
   assert.match(css, /:root\[data-resolved-theme=dark\] \.login-logo\{filter:brightness\(0\)invert\(\)\}/);
-  assert.match(loginStyles, /@media \(max-width: 520px\)[\s\S]*\.login-preferences \{ grid-template-columns: 1fr;/);
+  assert.match(loginStyles, /@media \(max-width: 520px\)[\s\S]*\.login-preferences \{ top: 12px; right: 12px; gap: 6px; \}/);
 });
 
 test('adapts the header logo treatment to the active theme like the home page', () => {
@@ -58,14 +58,41 @@ test('uses larger, readable login and preference control sizing', () => {
   assert.match(loginStyles, /\.login-content h1 \{[^}]*font-size: 32px;/);
   assert.match(loginStyles, /\.iam-login-button \{[\s\S]*?min-height: 54px;/);
   assert.match(loginStyles, /\.iam-login-button svg \{ width: 23px; height: 23px;/);
-  assert.match(loginStyles, /\.login-preference-label svg \{ width: 18px; height: 18px;/);
-  assert.match(loginStyles, /\.login-preference select \{[^}]*font-size: 12px;/);
+  assert.match(loginStyles, /\.login-preference-label svg \{ width: 16px; height: 16px;/);
+  assert.match(loginStyles, /\.login-preference select \{[^}]*font-size: 11px;/);
   assert.match(css, /\.login-brand strong\{font-size:17px/);
   assert.match(css, /\.login-content h1\{[^}]*font-size:32px/);
   assert.match(css, /\.iam-login-button\{[^}]*min-height:54px/);
   assert.match(css, /\.iam-login-button svg\{[^}]*width:23px;height:23px/);
-  assert.match(css, /\.login-preference-label svg\{[^}]*width:18px;height:18px/);
-  assert.match(css, /\.login-preference select\{[^}]*font-size:12px/);
+  assert.match(css, /\.login-preference-label svg\{[^}]*width:16px;height:16px/);
+  assert.match(css, /\.login-preference select\{[^}]*font-size:11px/);
+});
+
+test('separates the login description from the sign-in action with a decorative divider', () => {
+  const description = loginPage.indexOf('<p class="login-description">');
+  const divider = loginPage.indexOf('<div class="login-divider" aria-hidden="true">');
+  const signInButton = loginPage.indexOf('<a class="iam-login-button"');
+  assert.ok(description > -1 && divider > description && signInButton > divider);
+  assert.match(loginStyles, /\.login-divider \{[^}]*margin: 0 0 18px;/);
+  assert.match(loginStyles, /\.login-divider \{[^}]*min-height: 24px;/);
+  assert.match(loginStyles, /\.login-divider \{[^}]*position: relative;/);
+  assert.match(loginStyles, /\.login-divider::before \{[^}]*height: 1px;/);
+  assert.match(loginStyles, /\.login-divider-mark \{[^}]*display: flex;/);
+  assert.match(loginStyles, /\.login-divider-dot \{[^}]*border-radius: 50%;/);
+  assert.match(loginStyles, /\.login-divider-dot:nth-child\(2\) \{[^}]*width: 5px;[^}]*height: 5px;/);
+  assert.match(loginStyles, /\.login-divider-dot:nth-child\(2\) \{[^}]*opacity: 1;/);
+  assert.match(loginStyles, /\.login-divider-dot:first-child, \.login-divider-dot:last-child \{[^}]*opacity: \.45;/);
+  assert.match(loginPage, /<span class="login-divider-mark"><span class="login-divider-dot"><\/span><span class="login-divider-dot"><\/span><span class="login-divider-dot"><\/span><\/span>/);
+  assert.match(css, /\.login-divider-dot/);
+});
+
+test('anchors compact theme and language controls to the top-right corner', () => {
+  assert.match(loginStyles, /\.login-preferences \{[^}]*position: fixed;[^}]*top: 20px;[^}]*right: 20px;/);
+  assert.match(loginStyles, /\.login-preference \{[^}]*grid-template-columns: auto minmax\(0, 1fr\);/);
+  assert.match(loginStyles, /\.login-preference \{[^}]*border-radius: 999px;/);
+  assert.match(loginStyles, /\.login-preference-label \{[^}]*white-space: nowrap;/);
+  assert.match(loginStyles, /\.login-preference select \{[^}]*border-radius: 999px;/);
+  assert.match(loginStyles, /@media \(max-width: 520px\)[\s\S]*\.login-preferences \{ top: 12px; right: 12px; gap: 6px; \}/);
 });
 
 test('uses balanced spacing across the login card and preference controls', () => {
@@ -74,19 +101,21 @@ test('uses balanced spacing across the login card and preference controls', () =
   assert.match(loginStyles, /\.login-brand \{[^}]*padding: 22px 26px;/);
   assert.match(loginStyles, /\.login-content \{ padding: 30px 28px 26px;/);
   assert.match(loginStyles, /\.login-eyebrow \{[^}]*margin: 0 0 8px;/);
-  assert.match(loginStyles, /\.login-description \{[^}]*margin: 10px 0 18px;/);
+  assert.match(loginStyles, /\.login-description \{[^}]*margin: 10px 0 14px;/);
+  assert.match(loginStyles, /\.login-divider \{[^}]*margin: 0 0 18px;/);
   assert.match(loginStyles, /\.login-security-note \{[^}]*margin: 18px 0 0;/);
   assert.match(loginStyles, /\.iam-login-button \{[^}]*min-height: 54px;/);
   assert.match(loginStyles, /\.login-footer \{[^}]*padding: 12px 22px;/);
-  assert.match(loginStyles, /\.login-preferences \{[^}]*gap: 10px;/);
-  assert.match(loginStyles, /\.login-preference \{[^}]*padding: 11px 12px;/);
-  assert.match(loginStyles, /\.login-preference select \{[^}]*padding: 6px 8px;/);
+  assert.match(loginStyles, /\.login-preference \{[^}]*padding: 8px 12px;/);
+  assert.match(loginStyles, /\.login-preference \{[^}]*border-radius: 999px;/);
+  assert.match(css, /\.login-preference\{[^}]*border-radius:999px/);
+  assert.match(loginStyles, /\.login-preference select \{[^}]*padding: 5px 10px;/);
   assert.match(loginStyles, /@media \(max-width: 520px\)[\s\S]*\.login-page \{ padding: 18px 12px; \}[\s\S]*\.login-content \{ padding: 25px 18px 21px; \}[\s\S]*\.login-footer \{ gap: 8px; padding: 10px 14px; \}/);
   assert.match(css, /\.login-content\{padding:30px 28px 26px\}/);
   assert.match(css, /\.iam-login-button\{[^}]*min-height:54px/);
 });
 
-test('places theme and language selectors below the sign-in card', () => {
+test('keeps theme and language selectors available in the login layout', () => {
   const cardOpen = loginPage.indexOf('<section class="login-card"');
   const cardEnd = loginPage.indexOf('</section>', loginPage.indexOf('<footer class="login-footer"', cardOpen));
   const preferencesStart = loginPage.indexOf('<section class="login-preferences"');

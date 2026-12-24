@@ -67,6 +67,11 @@ onBeforeUnmount(() => {
           <p class="login-eyebrow">{{ translate('Secure access') }}</p>
           <h1 id="loginHeading">{{ translate('Welcome back') }}</h1>
           <p class="login-description">{{ translate('Sign in with your company account to access RFID reader tools and tag workflows.') }}</p>
+          <div class="login-divider" aria-hidden="true">
+            <span></span>
+            <span class="login-divider-mark"><span class="login-divider-dot"></span><span class="login-divider-dot"></span><span class="login-divider-dot"></span></span>
+            <span></span>
+          </div>
 
           <a class="iam-login-button" :href="loginUrl">
             <svg viewBox="0 0 24 24" aria-hidden="true">
