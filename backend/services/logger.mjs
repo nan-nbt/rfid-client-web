@@ -1,19 +1,6 @@
-const RESERVED_FIELDS = new Set(['timestamp', 'level', 'message']);
-
 export function createLogger(sink = (line) => process.stdout.write(`${line}\n`)) {
-  function write(level, message, fields) {
-    const record = {
-      timestamp: new Date().toISOString(),
-      level,
-      message
-    };
-    if (fields && typeof fields === 'object') {
-      for (const [key, value] of Object.entries(fields)) {
-        if (RESERVED_FIELDS.has(key) || value instanceof Error) continue;
-        record[key] = value;
-      }
-    }
-    sink(JSON.stringify(record));
+  function write(_level, message) {
+    sink(`${new Date().toISOString()}: ${message}`);
   }
 
   return {

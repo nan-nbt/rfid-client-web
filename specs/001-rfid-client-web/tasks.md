@@ -31,3 +31,10 @@
 - [x] Redirect backend sign-in failures to the public frontend error view without emitting HTML from the backend.
 - [x] Preserve APP_BASE_PATH behavior and verify redirect, frontend entry handling, backend tests, and production build.
 - [x] Update the as-built specification and plan for the error route.
+
+## Ctrl+C shutdown and terminal recovery
+
+- [x] Forward one terminal SIGINT through the launcher, allow the backend to finish shutdown once, and return a conventional interrupt exit status.
+- [x] Bound Oracle bridge cleanup with graceful exit and SIGTERM/SIGKILL escalation; remove temporary compiler output.
+- [x] Verify terminal process-group Ctrl+C, one shutdown delivery, helper cleanup, Up Arrow shell-history recovery in a pseudo-terminal, and the complete `npm test` suite.
+- [x] Update the as-built specification and plan for process shutdown behavior.

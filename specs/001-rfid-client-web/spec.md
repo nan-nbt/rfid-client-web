@@ -11,7 +11,7 @@ The browser never receives the RFID API client secret or either backend access t
 ## Runtime and layout
 
 - Node.js 22.12 or newer; ECMAScript modules; backend uses built-in modules. The Docker runtime also installs OpenJDK 21, which the server uses to compile and run the Oracle JDBC bridge. The frontend uses Vue 3 and Vite, with the Vue runtime bundled into static assets.
-- `npm start` runs `start.mjs`, which starts `backend/server.mjs` and configures Node to trust `certs/twca-ca-chain.pem` when that certificate bundle is present.
+- `npm start` runs `start.mjs`, which starts `backend/server.mjs`, configures Node to trust `certs/twca-ca-chain.pem` when that certificate bundle is present, and forwards one Ctrl+C/SIGINT or SIGTERM to the backend while waiting for its shutdown; the backend closes HTTP connections and the Oracle bridge, whose child process is terminated if it does not exit during bounded graceful-shutdown waits.
 - The HTTP server defaults to `127.0.0.1:8080`. `HOST` and `PORT` configure the bind address; the Docker deployment listens on the container interface and publishes the port only on host loopback behind a reverse proxy.
 - `APP_BASE_PATH` defaults to `/` and can mount the frontend, auth routes, and API routes under a path such as `/rfid-client-web/`.
 - Static frontend files are served from the Vite build directory through `StaticFileController`, which enforces path containment.

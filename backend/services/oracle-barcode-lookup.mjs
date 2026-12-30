@@ -8,6 +8,23 @@ import { errorPayload, jsonResponse } from '../http/http-helpers.mjs';
 const MAX_CODES_PER_QUERY = 500;
 const MAX_ROWS_PER_LOOKUP = 2000;
 const RESPONSE_TIMEOUT_MS = 15_000;
+const SHUTDOWN_TIMEOUT_MS = 1_000;
+
+function waitForProcessExit(child, timeoutMs) {
+  if (child.exitCode !== null || child.signalCode !== null) return Promise.resolve(true);
+  return new Promise((resolve) => {
+    const onExit = () => {
+      clearTimeout(timeout);
+      resolve(true);
+    };
+    const timeout = setTimeout(() => {
+      child.removeListener('exit', onExit);
+      resolve(false);
+    }, timeoutMs);
+    timeout.unref();
+    child.once('exit', onExit);
+  });
+}
 
 export class OracleBarcodeController {
   constructor(lookup) { this.lookup = lookup; }
@@ -204,7 +221,13 @@ class OracleJdbcBridgeLookup {
       return;
     }
     if (this.process.exitCode === null && this.process.signalCode === null) {
-      await new Promise((resolve) => this.process.once('exit', resolve));
+      if (!await waitForProcessExit(this.process, SHUTDOWN_TIMEOUT_MS)) {
+        this.process.kill('SIGTERM');
+        if (!await waitForProcessExit(this.process, SHUTDOWN_TIMEOUT_MS)) {
+          this.process.kill('SIGKILL');
+          await waitForProcessExit(this.process, SHUTDOWN_TIMEOUT_MS);
+        }
+      }
     }
     await rm(this.config.oracleBarcodeCompileDirectory, { recursive: true, force: true });
   }

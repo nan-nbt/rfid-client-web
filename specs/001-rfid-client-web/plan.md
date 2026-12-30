@@ -6,7 +6,7 @@
 
 - Node.js 22.12+ ECMAScript modules; backend uses built-ins and the Vue client is bundled as static assets.
 - Vue 3 single-file components and Vite provide the reactive frontend and production build.
-- `start.mjs` launches `backend/server.mjs` and supplies the configured local CA bundle to Node TLS.
+- `start.mjs` launches `backend/server.mjs`, supplies the configured local CA bundle to Node TLS, forwards a single SIGINT/SIGTERM shutdown request to the backend and waits for its graceful exit, then preserves conventional 130/143 exit statuses. The backend closes HTTP connections and the Oracle bridge; bridge shutdown allows a bounded graceful exit before escalating through SIGTERM and SIGKILL.
 - `Dockerfile` builds the Vue bundle in a Node 24 stage and packages the backend into a non-root Node 24 runtime image with OpenJDK 21 copied from the internal Pou Chen JDK image for the Oracle JDBC bridge. All Docker image sources use internal Pou Chen registries; the build does not fetch OS packages from external Alpine mirrors. `compose.yaml` injects runtime environment settings, mounts the CA bundle read-only, and publishes the app only on host loopback for Nginx.
 - `backend/server.mjs` composes configuration, authentication and RFID services, HTTP controllers, and the HTTP server. `HOST` defaults to loopback and is set to `0.0.0.0` only inside the container; Compose publishes its port on host loopback.
 - `APP_BASE_PATH` scopes backend routes, auth cookies, and the OIDC callback. Vite uses the same path as its asset and browser API base when building the Docker image.

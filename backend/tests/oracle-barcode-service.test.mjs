@@ -90,6 +90,36 @@ test('Oracle barcode service fails all pending lookups on child diagnostics and 
   });
 });
 
+test('Oracle barcode service terminates a bridge that ignores stdin shutdown', async (context) => {
+  const fixture = await createBridgeFixture();
+  context.after(() => rm(fixture.directory, { recursive: true, force: true }));
+  const hangingBridge = join(fixture.directory, 'hanging-bridge.mjs');
+  await writeFile(fixture.java, `#!/bin/sh\nexec "${process.execPath}" "${hangingBridge}"\n`);
+  await writeFile(hangingBridge, [
+    'process.stdin.resume();',
+    "process.on('SIGTERM', () => {});",
+    'setInterval(() => {}, 1000);',
+    ''
+  ].join('\n'));
+  await chmod(fixture.java, 0o755);
+
+  const lookup = createLookup(fixture);
+  context.after(async () => {
+    if (lookup.process?.exitCode === null && lookup.process?.signalCode === null) lookup.process.kill('SIGKILL');
+    await lookup.close();
+  });
+  await lookup.ready;
+  const compileDirectory = lookup.config.oracleBarcodeCompileDirectory;
+
+  await Promise.race([
+    lookup.close(),
+    new Promise((_, reject) => setTimeout(() => reject(new Error('Oracle bridge shutdown did not finish within five seconds.')), 5000))
+  ]);
+
+  assert.equal(lookup.process.signalCode, 'SIGKILL');
+  await assert.rejects(readFile(compileDirectory), { code: 'ENOENT' });
+});
+
 test('Oracle barcode service rejects a missing JDBC driver before process startup', async (context) => {
   const fixture = await createBridgeFixture();
   context.after(() => rm(fixture.directory, { recursive: true, force: true }));
